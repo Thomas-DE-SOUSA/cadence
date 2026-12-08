@@ -4,9 +4,7 @@ declare(strict_types=1);
 
 use App\Http\Controllers\Auth\AuthenticateController;
 use App\Http\Controllers\Auth\LogoutController;
-use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\Auth\ShowLoginController;
-use App\Http\Controllers\Auth\ShowRegisterController;
 use App\Http\Controllers\Auth\UpdatePasswordController;
 use Cadence\Activity\Infrastructure\Http\Controller\DeleteActivityController;
 use Cadence\Activity\Infrastructure\Http\Controller\ImportActivityFromGpxController;
@@ -24,12 +22,11 @@ use Cadence\Athlete\Infrastructure\Http\Controller\UpdateProfileController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
-// Guest authentication (open sign-up + login).
+// Guest authentication. Sign-up is closed: the app is reachable from the
+// internet, so the owner creates each account by hand (see docs/deploy/oracle.md).
 Route::middleware('guest')->group(function (): void {
     Route::get('/login', ShowLoginController::class)->name('login');
     Route::post('/login', AuthenticateController::class);
-    Route::get('/register', ShowRegisterController::class)->name('register');
-    Route::post('/register', RegisterController::class);
 });
 
 Route::post('/logout', LogoutController::class)->middleware('auth')->name('logout');

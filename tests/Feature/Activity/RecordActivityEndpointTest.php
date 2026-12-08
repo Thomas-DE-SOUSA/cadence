@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Auth;
 
 uses(RefreshDatabase::class);
 
@@ -58,6 +59,14 @@ describe('Feature: Record activity endpoint', function (): void {
         // The forged tenant_id is ignored; the row belongs to the server tenant.
         $this->assertDatabaseHas('activities', ['tenant_id' => 'tenant-thomas']);
         $this->assertDatabaseMissing('activities', ['tenant_id' => 'tenant-attacker']);
+    });
+
+    it('rejects a guest with 401: the app is reachable from the internet', function (): void {
+        Auth::forgetGuards();
+
+        $this->postJson('/api/activities', activityPayload())->assertUnauthorized();
+
+        $this->assertDatabaseCount('activities', 0);
     });
 
     it('rejects an invalid payload with 422', function (): void {

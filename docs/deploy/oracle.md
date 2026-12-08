@@ -1,7 +1,9 @@
-# Déploiement — Oracle Cloud "Always Free" + Tailscale
+# Déploiement — Oracle Cloud "Always Free" + Tailscale Funnel
 
-Cadence tourne dans un seul conteneur (FrankenPHP + SQLite), exposé **en privé**
-via Tailscale (pas d'ouverture de port public, donc pas besoin d'authentification).
+Cadence tourne dans un seul conteneur (FrankenPHP + SQLite), exposé sur internet
+en HTTPS par **Tailscale Funnel** : aucun port ouvert sur la VM, et les téléphones
+n'ont pas besoin de l'app Tailscale. L'écran de connexion est la seule porte
+(inscription fermée, 5 essais par email puis 15 min de blocage).
 
 ## 1. Créer la VM (gratuite à vie)
 
@@ -10,7 +12,7 @@ via Tailscale (pas d'ouverture de port public, donc pas besoin d'authentificatio
    - Image : **Ubuntu 24.04 (aarch64)**
    - Shape : **VM.Standard.A1.Flex** (Ampere ARM) — reste dans l'Always Free : 1 OCPU / 6 Go suffisent largement.
    - Ajoute ta clé SSH publique.
-3. Pas besoin d'ouvrir de port entrant : on passe par Tailscale.
+3. Pas besoin d'ouvrir de port entrant : Funnel passe par le réseau Tailscale.
 
 ## 2. Préparer le serveur (en SSH)
 
@@ -54,15 +56,32 @@ docker compose -f docker-compose.prod.yml logs -f   # vérifie "migrated" + Fran
 
 L'app écoute sur `127.0.0.1:8000` (privé à la VM).
 
-## 5. Exposer en HTTPS privé (Tailscale)
+## 5. Exposer en HTTPS sur internet (Tailscale Funnel)
+
+Prérequis : dans la console Tailscale (Access controls), le nœud de la VM doit avoir
+l'attribut `funnel` (`nodeAttrs` → `"attr": ["funnel"]`).
 
 ```bash
-sudo tailscale serve --bg 8000
-sudo tailscale serve status   # affiche l'URL https://<host>.<tailnet>.ts.net
+sudo tailscale funnel --bg 8000
+sudo tailscale funnel status   # https://<host>.<tailnet>.ts.net (Funnel on)
 ```
 
-Ouvre cette URL sur ton téléphone (Tailscale connecté) → **Ajouter à l'écran d'accueil**
-pour installer la PWA. Accessible partout, en privé.
+Vérifie depuis un appareil **hors du tailnet** (4G, Tailscale coupé) que l'URL répond,
+puis **Ajouter à l'écran d'accueil** pour installer la PWA.
+Pour revenir en privé : `sudo tailscale funnel --https=443 off && sudo tailscale serve --bg 8000`.
+
+## 5 bis. Créer un compte
+
+L'inscription est fermée : crée chaque compte à la main.
+
+```bash
+docker exec cadence-app-1 php artisan tinker --execute='
+App\Models\User::create([
+  "name" => "Prénom Nom", "email" => "person@example.com",
+  "password" => "<mot de passe>",
+  "tenant_id" => "tenant-".Illuminate\Support\Str::uuid()->toString(),
+]);'
+```
 
 > Renseigne cette même URL dans `APP_URL` (.env.production) puis
 > `docker compose -f docker-compose.prod.yml up -d` pour la prendre en compte.
@@ -88,6 +107,7 @@ La base vit dans le volume `cadence-data` (`/data/database.sqlite`). Sauvegarde 
 (Idéalement, copie aussi ces backups hors de la VM.)
 
 ## Notes
-- Tout est **privé via Tailscale** → pas d'exposition publique, pas besoin de login pour l'instant.
-  Si un jour tu veux une URL publique, ajoute une authentification d'abord.
+- L'URL `*.ts.net` est **publique** (visible dans les journaux de certificats) : des robots
+  la trouveront. Ils ne voient que l'écran de connexion ; garde les dépendances à jour.
+- `ssh` reste réservé au tailnet : Funnel n'expose que le port 443 de l'app.
 - Le conteneur redémarre tout seul (`restart: unless-stopped`) au reboot de la VM.

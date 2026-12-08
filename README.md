@@ -2,7 +2,7 @@
 
 **Your training, from the road to the trail — and the gym.** Cadence is a self-hosted, installable **PWA** to plan and log both your **endurance training** (running: from a 10 km block to a one-year trail objective) and your **strength training** (muscu). One private app, two worlds, an AI coach in each.
 
-> Built for a single athlete, self-hosted on a small server and installed as an app on the phone (private access over [Tailscale](https://tailscale.com/)). No account walls, no data leaving your box.
+> Built for a single athlete, self-hosted on a small server and installed as an app on the phone (published over HTTPS with [Tailscale Funnel](https://tailscale.com/kb/1223/funnel), invite-only accounts). No account walls, no data leaving your box.
 
 - 🏃 **Course** — the running world: activities, programs & cycles, paces, readiness, an AI advisor.
 - 🏋️ **Muscu** — the strength world: agenda, session runner, per-exercise history, nutrition, bodyweight, an AI check-in.
@@ -41,7 +41,7 @@
 
 Most training apps do one thing. Cadence is the personal training hub for someone who **runs and lifts**: it keeps the two disciplines in a single, coherent app so the whole week — long runs, quality sessions, gym days, rest, nutrition, bodyweight — lives in one place.
 
-It's **self-hosted and private by design**: a single Docker container on a small VM / Raspberry Pi, reached over a private Tailscale network, installed as a PWA on your phone. Your data stays yours.
+It's **self-hosted and private by design**: a single Docker container on a small VM / Raspberry Pi, published over HTTPS with Tailscale Funnel (no open port, no VPN on the phone), installed as a PWA on your phone. Your data stays yours.
 
 The UI is in **French**; the codebase, identifiers and docs are in **English**.
 
@@ -96,7 +96,7 @@ Providers are pluggable behind ports. Out of the box: **Google Gemini** for coac
 - **Admin:** Filament (`/admin`) for fast data management
 - **Tests & quality:** Pest (unit / feature / architecture) · PHPStan (Larastan, level 8, strict)
 - **Dev:** Laravel Sail via [OrbStack](https://orbstack.dev/)
-- **Prod:** a single Docker image (**FrankenPHP**) — SQLite on a mounted volume, exposed privately over Tailscale
+- **Prod:** a single Docker image (**FrankenPHP**) — SQLite on a mounted volume, exposed over Tailscale Funnel
 
 ---
 
@@ -210,7 +210,7 @@ Production is a **single Docker image** built with a multi-stage `Dockerfile` (a
 docker compose -f docker-compose.prod.yml up -d --build
 ```
 
-Exposed privately with `tailscale serve` — no public port, no auth server needed for a single-user private deployment. Install the served URL as a PWA on your phone (Add to Home Screen).
+Exposed with `tailscale funnel` — no open port on the VM, no Tailscale app needed on the phone. Sign-up is closed (accounts are created by the owner) and login is throttled to 5 attempts per email per 15 minutes. Install the served URL as a PWA on your phone (Add to Home Screen).
 
 ---
 

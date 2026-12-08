@@ -24,20 +24,19 @@ describe('Feature: Authentication & multi-account', function (): void {
         $this->get('/paces')->assertRedirect('/login');
     });
 
-    it('registers a new account with its own private tenant', function (): void {
+    it('keeps sign-up closed: accounts are created by the owner only', function (): void {
         asGuest();
 
+        $this->get('/register')->assertNotFound();
         $this->post('/register', [
-            'name' => 'Alice',
-            'email' => 'alice@example.test',
+            'name' => 'Mallory',
+            'email' => 'mallory@example.test',
             'password' => 'secret1234',
             'password_confirmation' => 'secret1234',
-        ])->assertRedirect('/');
+        ])->assertNotFound();
 
-        $this->assertAuthenticated();
-
-        $user = User::query()->where('email', 'alice@example.test')->firstOrFail();
-        expect($user->tenant_id)->toStartWith('tenant-');
+        $this->assertGuest();
+        $this->assertDatabaseMissing('users', ['email' => 'mallory@example.test']);
     });
 
     it('logs a user in with valid credentials and rejects bad ones', function (): void {
@@ -53,6 +52,47 @@ describe('Feature: Authentication & multi-account', function (): void {
         $this->assertGuest();
 
         $this->post('/login', ['email' => 'bob@example.test', 'password' => 'secret1234'])
+            ->assertRedirect('/');
+        $this->assertAuthenticated();
+    });
+
+    it('locks an email out after five failed attempts, even with the right password', function (): void {
+        asGuest();
+        User::factory()->create([
+            'email' => 'carol@example.test',
+            'password' => Hash::make('secret1234'),
+            'tenant_id' => 'tenant-carol',
+        ]);
+
+        foreach (range(1, 5) as $_) {
+            $this->post('/login', ['email' => 'carol@example.test', 'password' => 'wrong'])
+                ->assertSessionHasErrors('email');
+        }
+
+        $this->post('/login', ['email' => 'carol@example.test', 'password' => 'secret1234'])
+            ->assertSessionHasErrors('email');
+        $this->assertGuest();
+    });
+
+    it('resets the failed-attempt counter after a successful login', function (): void {
+        asGuest();
+        User::factory()->create([
+            'email' => 'dave@example.test',
+            'password' => Hash::make('secret1234'),
+            'tenant_id' => 'tenant-dave',
+        ]);
+
+        foreach (range(1, 4) as $_) {
+            $this->post('/login', ['email' => 'dave@example.test', 'password' => 'wrong']);
+        }
+        $this->post('/login', ['email' => 'dave@example.test', 'password' => 'secret1234'])
+            ->assertRedirect('/');
+        $this->post('/logout');
+
+        foreach (range(1, 4) as $_) {
+            $this->post('/login', ['email' => 'dave@example.test', 'password' => 'wrong']);
+        }
+        $this->post('/login', ['email' => 'dave@example.test', 'password' => 'secret1234'])
             ->assertRedirect('/');
         $this->assertAuthenticated();
     });

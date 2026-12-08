@@ -36,8 +36,9 @@ final class ActivityServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
-        // JSON endpoints under /api — no web/session/CSRF middleware.
-        Route::prefix('api')->group(function (): void {
+        // JSON endpoints under /api — no web/session/CSRF middleware, but never
+        // anonymous: the app is reachable from the internet.
+        Route::prefix('api')->middleware('auth')->group(function (): void {
             Route::post('/activities', RecordActivityController::class)->name('api.activities.store');
         });
     }

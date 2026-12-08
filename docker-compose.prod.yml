@@ -5,7 +5,7 @@ services:
     image: cadence:prod
     restart: unless-stopped
     env_file: .env.production
-    # Bound to localhost only — `tailscale serve` exposes it privately over HTTPS.
+    # Bound to localhost only — `tailscale funnel` exposes it over HTTPS to the internet.
     ports:
       - "127.0.0.1:8000:8000"
     volumes:

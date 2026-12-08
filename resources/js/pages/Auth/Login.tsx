@@ -1,4 +1,4 @@
-import { Head, Link, useForm } from '@inertiajs/react';
+import { Head, useForm } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import { LogIn } from 'lucide-react';
 import { GuestLayout } from '@/layouts/GuestLayout';
@@ -65,13 +65,6 @@ export default function Login() {
                     <LogIn size={17} /> Se connecter
                 </button>
             </form>
-
-            <p className="mt-5 text-center text-sm text-neutral-500">
-                Pas encore de compte ?{' '}
-                <Link href="/register" className="font-semibold text-brand-600 hover:text-brand-700">
-                    Créer un compte
-                </Link>
-            </p>
         </>
     );
 }

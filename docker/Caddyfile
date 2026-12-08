@@ -1,6 +1,6 @@
 {
 	frankenphp
-	# TLS is terminated by `tailscale serve` in front of the container.
+	# TLS is terminated by `tailscale funnel` in front of the container.
 	auto_https off
 }
 

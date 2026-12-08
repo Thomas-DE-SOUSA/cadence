@@ -1,6 +1,6 @@
 # Cadence
 
-Personal endurance-training log & planner. From a 10 km road block to a 1-year trail objective. Self-hosted (Docker on a Raspberry Pi alongside Home Assistant), private access via Tailscale, installable as a **PWA** on Android.
+Personal endurance-training log & planner. From a 10 km road block to a 1-year trail objective. Self-hosted (Docker on an Oracle Cloud VM), published over HTTPS via Tailscale Funnel (invite-only accounts), installable as a **PWA** on Android.
 
 **All code, identifiers, comments and docs are in English.**
 
@@ -10,7 +10,7 @@ Personal endurance-training log & planner. From a 10 km road block to a 1-year t
 - **Frontend:** Inertia + React + TypeScript + Vite + Tailwind (PWA).
 - **Admin:** Filament (`/admin`) for fast data management.
 - **Tests:** Pest (unit + feature + architecture), Larastan/PHPStan.
-- **Dev:** Laravel Sail via OrbStack. **Prod:** single Docker image (FrankenPHP) on the Pi.
+- **Dev:** Laravel Sail via OrbStack. **Prod:** single Docker image (FrankenPHP) on an Oracle Cloud VM (reached over Tailscale as host `cadence`).
 
 ## Architecture — read this first
 
