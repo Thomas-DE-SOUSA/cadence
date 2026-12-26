@@ -23,6 +23,9 @@ interface RaceTrackRepository
      */
     public function summaries(array $raceIds): array;
 
+    /** An edition's date was corrected: its tracks follow. */
+    public function moveEdition(string $raceId, string $fromDate, string $toDate): void;
+
     /** Number of races with at least one track. */
     public function racesWithTrack(): int;
 }

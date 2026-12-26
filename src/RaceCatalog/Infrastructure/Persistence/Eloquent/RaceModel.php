@@ -18,6 +18,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * @property float $latitude
  * @property float $longitude
  * @property list<array<string, mixed>> $editions
+ * @property array<string, mixed>|null $corrections
  * @property int $version
  */
 final class RaceModel extends Model
@@ -31,13 +32,14 @@ final class RaceModel extends Model
     protected $keyType = 'string';
 
     /** @var list<string> */
-    protected $fillable = ['id', 'name', 'normalized_name', 'city', 'department', 'latitude', 'longitude', 'editions', 'first_edition_date', 'last_edition_date', 'version'];
+    protected $fillable = ['id', 'name', 'normalized_name', 'city', 'department', 'latitude', 'longitude', 'editions', 'first_edition_date', 'last_edition_date', 'version', 'corrections'];
 
     /** @var array<string, string> */
     protected $casts = [
         'latitude' => 'float',
         'longitude' => 'float',
         'editions' => 'array',
+        'corrections' => 'array',
         'version' => 'integer',
     ];
 

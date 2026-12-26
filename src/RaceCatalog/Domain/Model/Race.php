@@ -7,10 +7,13 @@ namespace Cadence\RaceCatalog\Domain\Model;
 use Cadence\RaceCatalog\Domain\Enum\ListingOutcome;
 use Cadence\RaceCatalog\Domain\Event\EditionPublished;
 use Cadence\RaceCatalog\Domain\Event\EditionRevised;
+use Cadence\RaceCatalog\Domain\Event\RaceCorrected;
+use Cadence\RaceCatalog\Domain\Exception\CorrectionRejected;
 use Cadence\RaceCatalog\Domain\Event\RaceDiscovered;
 use Cadence\RaceCatalog\Domain\Exception\InvalidListing;
 use Cadence\RaceCatalog\Domain\Exception\RaceCatalogErrorCode;
 use Cadence\RaceCatalog\Domain\Service\RaceName;
+use Cadence\RaceCatalog\Domain\ValueObject\Corrections;
 use Cadence\RaceCatalog\Domain\ValueObject\GeoPoint;
 use Cadence\RaceCatalog\Domain\ValueObject\RaceId;
 use Cadence\RaceCatalog\Domain\ValueObject\SourceRef;
@@ -22,7 +25,8 @@ use DateTimeImmutable;
  * yearly editions. Global catalogue: not tenant-scoped. Filled by the sources.
  *
  * @phpstan-import-type EditionSnapshot from Edition
- * @phpstan-type RaceSnapshot array{id: string, name: string, normalized_name: string, city: string, department: ?string, latitude: float, longitude: float, source_refs: list<array{source: string, external_id: string}>, editions: list<EditionSnapshot>, version: int}
+ * @phpstan-import-type CorrectionsSnapshot from Corrections
+ * @phpstan-type RaceSnapshot array{id: string, name: string, normalized_name: string, city: string, department: ?string, latitude: float, longitude: float, source_refs: list<array{source: string, external_id: string}>, editions: list<EditionSnapshot>, version: int, corrections?: CorrectionsSnapshot|null}
  */
 final class Race extends AggregateRoot
 {
@@ -39,6 +43,7 @@ final class Race extends AggregateRoot
         private array $sourceRefs,
         private array $editions,
         private int $version,
+        private Corrections $corrections,
     ) {
     }
 
@@ -48,7 +53,7 @@ final class Race extends AggregateRoot
             throw InvalidListing::because(RaceCatalogErrorCode::LISTING_NAME_MISSING, 'A race needs a name.');
         }
 
-        $race = new self($id, trim($name), trim($city), $department, $location, [$ref], [$edition], 1);
+        $race = new self($id, trim($name), trim($city), $department, $location, [$ref], [$edition], 1, Corrections::none());
         $race->recordEvent(new RaceDiscovered($id->value, $now, $race->name, $edition->date, $ref->source));
 
         return $race;
@@ -64,7 +69,7 @@ final class Race extends AggregateRoot
 
         $index = $this->editionIndexOfYear($listed->year());
         if ($index === null) {
-            $this->editions[] = $listed;
+            $this->editions[] = $this->corrections->applyTo($listed);
             usort($this->editions, static fn (Edition $a, Edition $b): int => $a->date <=> $b->date);
             $this->version++;
             $this->recordEvent(new EditionPublished($this->id->value, $now, $this->name, $listed->date, $ref->source));
@@ -73,7 +78,8 @@ final class Race extends AggregateRoot
         }
 
         $editions = $this->editions;
-        $editions[$index] = $editions[$index]->mergedWith($listed);
+        // What was corrected by hand wins over every source.
+        $editions[$index] = $this->corrections->applyTo($editions[$index]->mergedWith($listed));
         $this->editions = array_values($editions);
         if ($this->toSnapshot() === $before) {
             return ListingOutcome::UNCHANGED;
@@ -83,6 +89,44 @@ final class Race extends AggregateRoot
         $this->recordEvent(new EditionRevised($this->id->value, $now, $this->name, $listed->date, $ref->source));
 
         return ListingOutcome::REVISED;
+    }
+
+    /**
+     * "Corriger la fiche": fixes fields by hand and locks them against the sync.
+     *
+     * @param array{name?: string, city?: string}                                                                $race     race fields to change
+     * @param GeoPoint|null                                                                                      $location the corrected city's position (required with a city)
+     * @param array{date?: string, official_url?: ?string, registration_url?: ?string, events?: list<RaceEvent>} $edition  fields of the edition of $year
+     */
+    public function correct(array $race, ?GeoPoint $location, string $year, array $edition, DateTimeImmutable $now): void
+    {
+        $index = $this->editionIndexOfYear($year);
+        if ($index === null) {
+            throw CorrectionRejected::because(RaceCatalogErrorCode::RACE_NOT_FOUND, "No {$year} edition.");
+        }
+        if (array_key_exists('city', $race) && $location === null) {
+            throw CorrectionRejected::because(RaceCatalogErrorCode::CITY_UNKNOWN, "Where is \"{$race['city']}\"?");
+        }
+        $before = $this->toSnapshot();
+        $this->corrections = $this->corrections->with($race, $location, $year, $edition);
+        $this->name = $this->corrections->name($this->name);
+        $this->city = $this->corrections->city($this->city);
+        $this->location = $this->corrections->location($this->location);
+        $editions = $this->editions;
+        $editions[$index] = $this->corrections->applyTo($editions[$index]);
+        $this->editions = array_values($editions);
+        if ($this->toSnapshot() === $before) {
+            return;
+        }
+
+        $this->version++;
+        $this->recordEvent(new RaceCorrected($this->id->value, $now, $year, [...array_keys($race), ...array_keys($edition)]));
+    }
+
+    /** @return list<string> fields corrected by hand for the edition of $year (race fields included) */
+    public function lockedFields(string $year): array
+    {
+        return $this->corrections->lockedFields($year);
     }
 
     public function isKnownAs(SourceRef $ref): bool
@@ -141,6 +185,7 @@ final class Race extends AggregateRoot
             'source_refs' => array_map(static fn (SourceRef $r): array => $r->toArray(), $this->sourceRefs),
             'editions' => array_map(static fn (Edition $e): array => $e->toSnapshot(), $this->editions),
             'version' => $this->version,
+            'corrections' => $this->corrections->toSnapshot(),
         ];
     }
 
@@ -156,6 +201,7 @@ final class Race extends AggregateRoot
             array_map(static fn (array $r): SourceRef => SourceRef::of($r['source'], $r['external_id']), $s['source_refs']),
             array_map(static fn (array $e): Edition => Edition::fromSnapshot($e), $s['editions']),
             $s['version'],
+            Corrections::fromSnapshot($s['corrections'] ?? null),
         );
     }
 

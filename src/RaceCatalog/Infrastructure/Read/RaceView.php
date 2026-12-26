@@ -21,6 +21,8 @@ use Cadence\RaceCatalog\Infrastructure\Provider\TrainingRaceTargets;
  */
 final class RaceView
 {
+    private const LOCKED_FIELD_KEYS = ['official_url' => 'officialUrl', 'registration_url' => 'registrationUrl'];
+
     private const SOURCE_NAMES = ['DATATOURISME' => 'DATAtourisme', 'KLIKEGO' => 'Klikego', 'PROTIMING' => 'Protiming'];
 
     /** Two distances within this ratio are the same event (a track follows its event when a source rounds it). */
@@ -121,7 +123,8 @@ final class RaceView
                 'url' => self::sourceUrl($ref['source'], $ref['external_id'], $edition),
                 'readAt' => null,
             ], $s['source_refs']),
-            'lockedFields' => [],
+            // Screen keys of the fields corrected by hand.
+            'lockedFields' => array_map(static fn (string $f): string => self::LOCKED_FIELD_KEYS[$f] ?? $f, $race->lockedFields($edition->year())),
         ];
     }
 

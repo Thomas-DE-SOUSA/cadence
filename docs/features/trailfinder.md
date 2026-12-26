@@ -169,3 +169,11 @@ Maquettes (2026-12-26) : **format téléphone d'abord** (iPhone 15), codes mobil
   Un GPX déposé devient une sortie via `GpxActivityImporter` (extrait de l'import GPX d'Activity, réutilisé par les deux) ; le même fichier deux fois redonne la même sortie.
 - Fiche : sorties du jour proposées, « Ma course » (temps, allure, D+, lien vers la sortie, retirer), mon tracé sur la carte
   (en pointillés sur le parcours officiel, ou seul s'il n'y en a pas). Recherche : `participated` sur les cartes.
+
+## Tranche 7 — Corriger la fiche (2026-12-27)
+
+- `PATCH /races/{raceId}/{date}` (catalogue admins only, `TRAILFINDER_ADMINS`). Only the fields sent are corrected.
+- Correctable: race name, city (geocoded by the IGN API, the race moves on the map), and for the edition: date (same year), official link, registration link, events (name, distance, D+; added or removed as a whole).
+- `Race::correct()` stores the corrections in `races.corrections` (JSON) and re-applies them after every source listing: the nightly sync never undoes a correction. Registration status and the fields not corrected keep following the sources.
+- A corrected date carries the edition's tracks and participations along.
+- The sheet shows a padlock on fields already corrected (`lockedFields`); event `RaceCorrected` + audit.

@@ -3,6 +3,8 @@ import { useRef, useState, type ReactNode } from 'react';
 import { toast } from 'sonner';
 import { AppLayout } from '@/layouts/AppLayout';
 import type { RaceDetail } from '@/features/trailfinder/domain/types';
+import { correctionPayload, correctionValuesOf, withCorrection } from '@/features/trailfinder/domain/correction';
+import { CorrectRaceDialog } from '@/features/trailfinder/views/CorrectRaceDialog';
 import { MakeObjectiveDialog } from '@/features/trailfinder/views/MakeObjectiveDialog';
 import { ParticipationDialog } from '@/features/trailfinder/views/ParticipationDialog';
 import { RaceDetailView } from '@/features/trailfinder/views/RaceDetailView';
@@ -36,6 +38,21 @@ export default function RaceShow({ race, today }: Props) {
     const [participationOpen, setParticipationOpen] = useState(false);
     const [runId, setRunId] = useState<string | null>(null);
     const [sendingRun, setSendingRun] = useState(false);
+
+    const [correcting, setCorrecting] = useState(false);
+    const [correction, setCorrection] = useState(() => correctionValuesOf(race));
+    const [savingCorrection, setSavingCorrection] = useState(false);
+    const saveCorrection = () => {
+        const changes = correctionPayload(correctionValuesOf(race), correction);
+        if (Object.keys(changes).length === 0) return setCorrecting(false);
+        setSavingCorrection(true);
+        router.patch(`/races/${race.raceId}/${race.date}`, changes as Record<string, string>, {
+            preserveScroll: true,
+            onSuccess: () => setCorrecting(false),
+            onError: (errors) => toast.error(Object.values(errors)[0] ?? "La fiche n'a pas pu être corrigée."),
+            onFinish: () => setSavingCorrection(false),
+        });
+    };
 
     const participate = (data: { activity_id?: string; gpx?: File }) => {
         setSendingRun(true);
@@ -116,7 +133,28 @@ export default function RaceShow({ race, today }: Props) {
                     setRunId(race.candidates?.[0]?.activityId ?? null);
                     setParticipationOpen(true);
                 }}
+                onCorrect={
+                    race.canEdit
+                        ? () => {
+                              setCorrection(correctionValuesOf(race));
+                              setCorrecting(true);
+                          }
+                        : undefined
+                }
                 onRemoveParticipation={() => router.delete(`/races/${race.raceId}/${race.date}/participation`, { preserveScroll: true })}
+            />
+            <CorrectRaceDialog
+                open={correcting}
+                values={correction}
+                lockedFields={race.lockedFields}
+                saving={savingCorrection}
+                onChange={(f, v) => setCorrection((c) => withCorrection(c, f, v))}
+                onAddEvent={() =>
+                    setCorrection((c) => ({ ...c, events: [...c.events, { key: `new-${Date.now()}`, name: '', distanceKm: '', elevationGain: '' }] }))
+                }
+                onRemoveEvent={(k) => setCorrection((c) => ({ ...c, events: c.events.filter((e) => e.key !== k) }))}
+                onClose={() => setCorrecting(false)}
+                onSubmit={saveCorrection}
             />
             <ParticipationDialog
                 open={participationOpen}

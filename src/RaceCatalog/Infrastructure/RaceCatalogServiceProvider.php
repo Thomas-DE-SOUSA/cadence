@@ -21,6 +21,7 @@ use Cadence\RaceCatalog\Infrastructure\Provider\ActivityAthleteRuns;
 use Cadence\RaceCatalog\Infrastructure\Geo\GeoplateformeElevation;
 use Cadence\RaceCatalog\Infrastructure\Geo\GeoplateformeGeocoder;
 use Cadence\RaceCatalog\Infrastructure\Http\Controller\AttachTrackController;
+use Cadence\RaceCatalog\Infrastructure\Http\Controller\CorrectRaceController;
 use Cadence\RaceCatalog\Infrastructure\Persistence\Eloquent\EloquentRaceTrackRepository;
 use Cadence\RaceCatalog\Infrastructure\Http\Controller\SuggestPlacesController;
 use Cadence\RaceCatalog\Infrastructure\Http\Controller\ShowSourcesController;
@@ -86,6 +87,7 @@ final class RaceCatalogServiceProvider extends ServiceProvider
             Route::post('/{raceId}/{date}/participation', [RecordParticipationController::class, 'store'])->where('date', '\\d{4}-\\d{2}-\\d{2}')->name('races.participation.store');
             Route::delete('/{raceId}/{date}/participation', [RecordParticipationController::class, 'destroy'])->where('date', '\\d{4}-\\d{2}-\\d{2}')->name('races.participation.destroy');
             Route::post('/{raceId}/{date}/tracks', AttachTrackController::class)->where('date', '\\d{4}-\\d{2}-\\d{2}')->name('races.tracks.attach');
+            Route::patch('/{raceId}/{date}', CorrectRaceController::class)->where('date', '\\d{4}-\\d{2}-\\d{2}')->name('races.correct');
             Route::get('/{raceId}/{date}', ShowRaceController::class)->where('date', '\\d{4}-\\d{2}-\\d{2}')->name('races.show');
         });
     }

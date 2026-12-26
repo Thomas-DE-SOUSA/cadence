@@ -18,6 +18,16 @@ final class InMemoryParticipationRepository implements ParticipationRepository
         $this->store[$participation->tenant->value.'|'.$participation->raceId.'|'.$participation->editionDate] = $participation;
     }
 
+    public function moveEdition(string $raceId, string $fromDate, string $toDate): void
+    {
+        foreach ($this->store as $key => $p) {
+            if ($p->raceId === $raceId && $p->editionDate === $fromDate) {
+                unset($this->store[$key]);
+                $this->save(Participation::fromSnapshot([...$p->toSnapshot(), 'edition_date' => $toDate]));
+            }
+        }
+    }
+
     public function remove(TenantId $tenant, string $raceId, string $editionDate): void
     {
         unset($this->store[$tenant->value.'|'.$raceId.'|'.$editionDate]);

@@ -49,6 +49,11 @@ final class EloquentRaceTrackRepository implements RaceTrackRepository
             ])->all());
     }
 
+    public function moveEdition(string $raceId, string $fromDate, string $toDate): void
+    {
+        RaceTrackModel::query()->where('race_id', $raceId)->where('edition_date', $fromDate)->update(['edition_date' => $toDate]);
+    }
+
     public function racesWithTrack(): int
     {
         return RaceTrackModel::query()->distinct()->count('race_id');

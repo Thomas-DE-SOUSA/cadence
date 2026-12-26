@@ -13,6 +13,9 @@ interface ParticipationRepository
     /** Saves it, replacing the athlete's participation in the same edition. */
     public function save(Participation $participation): void;
 
+    /** An edition's date was corrected: every athlete's participation follows (catalogue-wide). */
+    public function moveEdition(string $raceId, string $fromDate, string $toDate): void;
+
     public function remove(TenantId $tenant, string $raceId, string $editionDate): void;
 
     /** @return list<Participation> the athlete's participations in every edition of a race */

@@ -29,6 +29,17 @@ final class InMemoryRaceTrackRepository implements RaceTrackRepository
         ], array_filter($this->store, static fn (RaceTrack $t): bool => in_array($t->raceId, $raceIds, true))));
     }
 
+    public function moveEdition(string $raceId, string $fromDate, string $toDate): void
+    {
+        foreach ($this->store as $key => $t) {
+            if ($t->raceId === $raceId && $t->editionDate === $fromDate) {
+                $s = $t->toSnapshot();
+                unset($this->store[$key]);
+                $this->save(RaceTrack::fromSnapshot([...$s, 'edition_date' => $toDate]));
+            }
+        }
+    }
+
     public function racesWithTrack(): int
     {
         return count(array_unique(array_map(static fn (RaceTrack $t): string => $t->raceId, $this->store)));

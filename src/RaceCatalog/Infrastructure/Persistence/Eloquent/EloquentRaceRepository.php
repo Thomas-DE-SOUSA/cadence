@@ -48,6 +48,7 @@ final class EloquentRaceRepository implements RaceRepository
                     'first_edition_date' => min($dates),
                     'last_edition_date' => max($dates),
                     'version' => $s['version'],
+                    'corrections' => $s['corrections'] ?? null,
                 ];
 
                 if (! RaceModel::query()->whereKey($s['id'])->exists()) {
@@ -139,6 +140,7 @@ final class EloquentRaceRepository implements RaceRepository
             'source_refs' => array_values($m->sourceRefs->map(fn (RaceSourceRefModel $r): array => ['source' => $r->source, 'external_id' => $r->external_id])->all()),
             'editions' => $m->editions,
             'version' => $m->version,
+            'corrections' => $m->corrections,
         ];
 
         return $snapshot;

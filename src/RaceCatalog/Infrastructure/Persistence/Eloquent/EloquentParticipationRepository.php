@@ -19,6 +19,11 @@ final class EloquentParticipationRepository implements ParticipationRepository
         );
     }
 
+    public function moveEdition(string $raceId, string $fromDate, string $toDate): void
+    {
+        ParticipationModel::query()->where('race_id', $raceId)->where('edition_date', $fromDate)->update(['edition_date' => $toDate]);
+    }
+
     public function remove(TenantId $tenant, string $raceId, string $editionDate): void
     {
         ParticipationModel::query()->where('tenant_id', $tenant->value)->where('race_id', $raceId)->where('edition_date', $editionDate)->delete();

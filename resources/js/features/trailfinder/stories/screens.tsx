@@ -6,6 +6,7 @@
 import { useMemo, useState } from 'react';
 import { RaceFiltersSheet } from '../components/RaceFiltersSheet';
 import { chipsOf, clearChip } from '../domain/criteria';
+import { correctionValuesOf, withCorrection } from '../domain/correction';
 import type { RaceDetail, RaceSearchCriteria, RaceSummary } from '../domain/types';
 import { AddByUrlDialog } from '../views/AddByUrlDialog';
 import { CorrectRaceDialog } from '../views/CorrectRaceDialog';
@@ -130,6 +131,7 @@ export function DetailScreen({
     const [priority, setPriority] = useState<'A' | 'B' | 'C'>('A');
     const [goal, setGoal] = useState('');
     const [activity, setActivity] = useState<string | null>(null);
+    const [correction, setCorrection] = useState(() => correctionValuesOf(race));
     const close = () => setSheet(null);
     return (
         <>
@@ -179,18 +181,13 @@ export function DetailScreen({
             />
             <CorrectRaceDialog
                 open={sheet === 'correct'}
-                raceName={race.name}
-                date={race.date}
-                city={race.city}
-                officialUrl={race.officialUrl ?? ''}
-                events={race.events.map((e) => ({
-                    id: e.id,
-                    name: e.name,
-                    distanceKm: String(e.distanceMeters / 1000),
-                    elevationGain: String(e.elevationGainMeters ?? ''),
-                    hasTrack: e.hasTrack,
-                }))}
-                lockedFields={race.lockedFields.length ? ['v28.gain'] : []}
+                values={correction}
+                lockedFields={race.lockedFields}
+                onChange={(f, v) => setCorrection((c) => withCorrection(c, f, v))}
+                onAddEvent={() =>
+                    setCorrection((c) => ({ ...c, events: [...c.events, { key: `new-${c.events.length}`, name: '', distanceKm: '', elevationGain: '' }] }))
+                }
+                onRemoveEvent={(k) => setCorrection((c) => ({ ...c, events: c.events.filter((e) => e.key !== k) }))}
                 onClose={close}
                 onSubmit={close}
             />
