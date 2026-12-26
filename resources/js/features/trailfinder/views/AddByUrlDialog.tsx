@@ -9,6 +9,9 @@ export interface AddByUrlDialogProps {
     url: string;
     state: 'idle' | 'analysing' | 'done' | 'failed';
     result: ExtractedRace | null;
+    /** Why the page could not be read (state "failed"). */
+    error?: string;
+    adding?: boolean;
     onUrlChange?: (url: string) => void;
     onAnalyse?: () => void;
     onClose?: () => void;
@@ -29,7 +32,7 @@ export function AddByUrlDialog(p: AddByUrlDialogProps) {
             open={p.open}
             onClose={p.onClose}
             title="Ajouter une course"
-            action={{ label: r?.duplicateOf ? 'Fusionner' : 'Ajouter', onClick: p.onSubmit, disabled: p.state !== 'done' }}
+            action={{ label: p.adding ? 'Ajout…' : r?.duplicateOf ? 'Fusionner' : 'Ajouter', onClick: p.onSubmit, disabled: p.state !== 'done' || p.adding }}
         >
             <div className="space-y-4">
                 <div className="flex gap-2">
@@ -38,6 +41,9 @@ export function AddByUrlDialog(p: AddByUrlDialogProps) {
                         <input
                             value={p.url}
                             onChange={(e) => p.onUrlChange?.(e.target.value)}
+                            onKeyDown={(e) => e.key === 'Enter' && p.url && p.onAnalyse?.()}
+                            type="url"
+                            inputMode="url"
                             placeholder="https://site-de-la-course.fr"
                             className="h-11 w-full rounded-xl border border-neutral-200 bg-white pl-8 pr-3 text-sm outline-none focus:border-brand-500/60"
                         />
@@ -53,14 +59,14 @@ export function AddByUrlDialog(p: AddByUrlDialogProps) {
 
                 {p.state === 'idle' && (
                     <p className="text-xs text-neutral-500">
-                        Colle la page de la course (site de l'organisateur ou d'inscription). L'IA en extrait la date, le lieu, les épreuves et le GPX s'il est
-                        en lien.
+                        Colle la page de la course (site de l'organisateur ou d'inscription). L'IA en extrait la date, le lieu et les épreuves ; tu vérifies
+                        avant d'ajouter. Les sites qui refusent la lecture automatique (robots.txt) ne sont pas lus.
                     </p>
                 )}
                 {p.state === 'analysing' && <p className="text-sm text-neutral-500">Lecture de la page et extraction en cours…</p>}
                 {p.state === 'failed' && (
                     <p className="flex items-center gap-2 rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">
-                        <CircleAlert size={15} /> Impossible de lire une course sur cette page.
+                        <CircleAlert size={15} className="shrink-0" /> {p.error ?? 'Impossible de lire une course sur cette page.'}
                     </p>
                 )}
 
@@ -90,9 +96,7 @@ export function AddByUrlDialog(p: AddByUrlDialogProps) {
                                 </li>
                             ))}
                         </ul>
-                        <p className="text-xs text-neutral-500">
-                            {r.trackFound ? '✓ GPX trouvé sur la page' : 'Pas de GPX sur la page — la synchro le cherchera (Tracedetrail, OpenRunner).'}
-                        </p>
+                        <p className="text-xs text-neutral-500">Tu pourras corriger la fiche et ajouter le tracé GPX une fois la course ajoutée.</p>
                         {r.duplicateOf && (
                             <p className="flex items-start gap-2 rounded-lg bg-sky-50 px-3 py-2 text-xs text-sky-700">
                                 <CircleAlert size={13} className="mt-0.5 shrink-0" />

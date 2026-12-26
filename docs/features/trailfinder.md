@@ -177,3 +177,9 @@ Maquettes (2026-12-26) : **format téléphone d'abord** (iPhone 15), codes mobil
 - `Race::correct()` stores the corrections in `races.corrections` (JSON) and re-applies them after every source listing: the nightly sync never undoes a correction. Registration status and the fields not corrected keep following the sources.
 - A corrected date carries the edition's tracks and participations along.
 - The sheet shows a padlock on fields already corrected (`lockedFields`); event `RaceCorrected` + audit.
+
+## Tranche 8 — Ajouter une course par son lien (2026-12-27)
+
+- Catalogue admins only. "Ajouter une course" on the search screen: paste a race page, "Analyser", check the draft, "Ajouter" (or "Fusionner" when the race is already in the catalogue).
+- `POST /races/link/analyse` → `AnalyseRacePageUseCase`: `RacePageReader` (`HttpRacePageReader`: robots.txt checked first with our user agent, refused hosts FFA/Finishers/Kikourou/Mile Republic, plain text + JSON-LD, 40k chars max, JavaScript-only pages rejected) → `RaceExtractor` (`AnthropicRaceExtractor`, Claude Haiku, strict JSON schema, facts from the page only) → geocoding → duplicate via `RaceMatcher`. Nothing saved; the draft is kept in the session.
+- `POST /races/link` records the draft as a listing of source `LINK` (external id = the URL; shown as "Lien ajouté" in the race's sources), so it merges like any source and later syncs fill the blanks.

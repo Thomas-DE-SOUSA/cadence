@@ -160,7 +160,6 @@ export interface ExtractedRace {
     city: string;
     department: string;
     events: RaceEventSummary[];
-    trackFound: boolean;
     confidence: 'HIGH' | 'MEDIUM' | 'LOW';
-    duplicateOf: { name: string; date: string } | null;
+    duplicateOf: { raceId?: string; name: string; date: string } | null;
 }

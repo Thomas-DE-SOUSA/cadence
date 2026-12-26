@@ -521,7 +521,6 @@ export const extracted: ExtractedRace = {
             hasTrack: true,
         },
     ],
-    trackFound: true,
     confidence: 'HIGH',
     duplicateOf: null,
 };
@@ -529,6 +528,5 @@ export const extracted: ExtractedRace = {
 export const extractedDuplicate: ExtractedRace = {
     ...extracted,
     confidence: 'MEDIUM',
-    trackFound: false,
     duplicateOf: { name: 'Trail des Chaos de Huelgoat', date: '2027-05-30' },
 };

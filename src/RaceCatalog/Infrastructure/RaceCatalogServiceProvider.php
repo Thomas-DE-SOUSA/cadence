@@ -20,7 +20,13 @@ use Cadence\RaceCatalog\Infrastructure\Persistence\Eloquent\EloquentParticipatio
 use Cadence\RaceCatalog\Infrastructure\Provider\ActivityAthleteRuns;
 use Cadence\RaceCatalog\Infrastructure\Geo\GeoplateformeElevation;
 use Cadence\RaceCatalog\Infrastructure\Geo\GeoplateformeGeocoder;
+use Cadence\RaceCatalog\Application\Port\RaceExtractor;
+use Cadence\RaceCatalog\Application\Port\RacePageReader;
+use Cadence\RaceCatalog\Infrastructure\Http\Controller\AddRaceByLinkController;
 use Cadence\RaceCatalog\Infrastructure\Http\Controller\AttachTrackController;
+use Cadence\RaceCatalog\Infrastructure\Link\AnthropicRaceExtractor;
+use Cadence\RaceCatalog\Infrastructure\Link\HttpRacePageReader;
+use Cadence\Shared\Infrastructure\Ai\AnthropicClient;
 use Cadence\RaceCatalog\Infrastructure\Http\Controller\CorrectRaceController;
 use Cadence\RaceCatalog\Infrastructure\Persistence\Eloquent\EloquentRaceTrackRepository;
 use Cadence\RaceCatalog\Infrastructure\Http\Controller\SuggestPlacesController;
@@ -57,6 +63,11 @@ final class RaceCatalogServiceProvider extends ServiceProvider
         $this->app->bind(ElevationLookup::class, GeoplateformeElevation::class);
         $this->app->bind(ParticipationRepository::class, EloquentParticipationRepository::class);
         $this->app->bind(AthleteRuns::class, ActivityAthleteRuns::class);
+        $this->app->bind(RacePageReader::class, HttpRacePageReader::class);
+        $this->app->bind(RaceExtractor::class, fn (): AnthropicRaceExtractor => new AnthropicRaceExtractor(new AnthropicClient(
+            (string) config('services.anthropic.key', ''),
+            (string) config('services.anthropic.model', 'claude-haiku-4-5'),
+        )));
         $this->app->when([ProtimingSource::class, KlikegoSource::class])->needs('$pauseMs')->giveConfig('cadence.trailfinder.pause_ms');
         $this->app->tag(self::SOURCES, 'race-catalog.sources');
         $this->app->bind(SyncCatalogUseCase::class, fn (Application $app): SyncCatalogUseCase => new SyncCatalogUseCase(
@@ -84,6 +95,8 @@ final class RaceCatalogServiceProvider extends ServiceProvider
             Route::get('/places', SuggestPlacesController::class)->name('races.places');
             Route::get('/sources', ShowSourcesController::class)->name('races.sources');
             Route::post('/sync', RequestSyncController::class)->name('races.sync');
+            Route::post('/link/analyse', [AddRaceByLinkController::class, 'analyse'])->name('races.link.analyse');
+            Route::post('/link', [AddRaceByLinkController::class, 'store'])->name('races.link.store');
             Route::post('/{raceId}/{date}/participation', [RecordParticipationController::class, 'store'])->where('date', '\\d{4}-\\d{2}-\\d{2}')->name('races.participation.store');
             Route::delete('/{raceId}/{date}/participation', [RecordParticipationController::class, 'destroy'])->where('date', '\\d{4}-\\d{2}-\\d{2}')->name('races.participation.destroy');
             Route::post('/{raceId}/{date}/tracks', AttachTrackController::class)->where('date', '\\d{4}-\\d{2}-\\d{2}')->name('races.tracks.attach');

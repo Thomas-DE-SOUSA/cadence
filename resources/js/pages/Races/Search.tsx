@@ -4,6 +4,8 @@ import { AppLayout } from '@/layouts/AppLayout';
 import { RaceFiltersSheet, type Place } from '@/features/trailfinder/components/RaceFiltersSheet';
 import { chipsOf, clearChip, toQuery, withoutFilters } from '@/features/trailfinder/domain/criteria';
 import type { RaceSearchCriteria, RaceSummary } from '@/features/trailfinder/domain/types';
+import { AddByUrlDialog } from '@/features/trailfinder/views/AddByUrlDialog';
+import type { ExtractedRace } from '@/features/trailfinder/domain/types';
 import { RaceSearchView } from '@/features/trailfinder/views/RaceSearchView';
 
 interface Props {
@@ -11,6 +13,13 @@ interface Props {
     origin: { lat: number; lon: number } | null;
     races: RaceSummary[];
     today: string;
+    /** Catalogue admin: may add a race by its link. */
+    canAdd: boolean;
+}
+
+function xsrfToken(): string {
+    const match = document.cookie.match(/XSRF-TOKEN=([^;]+)/);
+    return match ? decodeURIComponent(match[1]) : '';
 }
 
 /** The last search, so "Courses" reopens where the athlete left it. */
@@ -24,7 +33,25 @@ function search(c: RaceSearchCriteria, origin: { lat: number; lon: number } | nu
 }
 
 /** Container of "Courses": the URL holds the search, the backend answers it. */
-export default function RaceSearch({ criteria, origin, races }: Props) {
+export default function RaceSearch({ criteria, origin, races, canAdd }: Props) {
+    const [adding, setAdding] = useState<{ url: string; state: 'idle' | 'analysing' | 'done' | 'failed'; result: ExtractedRace | null; error?: string } | null>(
+        null,
+    );
+    const [submitting, setSubmitting] = useState(false);
+    const analyse = async (url: string) => {
+        setAdding({ url, state: 'analysing', result: null });
+        try {
+            const res = await fetch('/races/link/analyse', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-XSRF-TOKEN': xsrfToken() },
+                body: JSON.stringify({ url }),
+            });
+            const body = (await res.json()) as { race?: ExtractedRace; message?: string };
+            setAdding({ url, state: res.ok && body.race ? 'done' : 'failed', result: body.race ?? null, error: body.message });
+        } catch {
+            setAdding({ url, state: 'failed', result: null, error: 'La page ne répond pas.' });
+        }
+    };
     const [c, setC] = useState(criteria);
     const [where, setWhere] = useState(origin);
     const [mode, setMode] = useState<'list' | 'map'>('list');
@@ -88,6 +115,22 @@ export default function RaceSearch({ criteria, origin, races }: Props) {
                 onSelect={setSelected}
                 onOpen={(editionId) => router.visit(`/races/${editionId}`)}
                 onOpenSources={() => router.visit('/races/sources')}
+                onAddByUrl={canAdd ? () => setAdding({ url: '', state: 'idle', result: null }) : undefined}
+            />
+            <AddByUrlDialog
+                open={adding !== null}
+                url={adding?.url ?? ''}
+                state={adding?.state ?? 'idle'}
+                result={adding?.result ?? null}
+                error={adding?.error}
+                adding={submitting}
+                onUrlChange={(url) => setAdding({ url, state: 'idle', result: null })}
+                onAnalyse={() => adding && analyse(adding.url.trim())}
+                onClose={() => setAdding(null)}
+                onSubmit={() => {
+                    setSubmitting(true);
+                    router.post('/races/link', {}, { onFinish: () => setSubmitting(false) });
+                }}
             />
             <RaceFiltersSheet
                 open={filtersOpen}

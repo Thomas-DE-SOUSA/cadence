@@ -23,7 +23,7 @@ final class RaceView
 {
     private const LOCKED_FIELD_KEYS = ['official_url' => 'officialUrl', 'registration_url' => 'registrationUrl'];
 
-    private const SOURCE_NAMES = ['DATATOURISME' => 'DATAtourisme', 'KLIKEGO' => 'Klikego', 'PROTIMING' => 'Protiming'];
+    private const SOURCE_NAMES = ['DATATOURISME' => 'DATAtourisme', 'KLIKEGO' => 'Klikego', 'PROTIMING' => 'Protiming', 'LINK' => 'Lien ajouté'];
 
     /** Two distances within this ratio are the same event (a track follows its event when a source rounds it). */
     private const SAME_EVENT_TOLERANCE = 0.03;
@@ -201,7 +201,7 @@ final class RaceView
     private static function sourceUrl(string $source, string $externalId, Edition $edition): ?string
     {
         return match ($source) {
-            'DATATOURISME' => $externalId,
+            'DATATOURISME', 'LINK' => $externalId,
             'KLIKEGO', 'PROTIMING' => $edition->registrationUrl,
             default => null,
         };

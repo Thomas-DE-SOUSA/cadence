@@ -44,6 +44,7 @@ final class SearchRacesController
             'origin' => $request->hasOrigin() ? ['lat' => (float) $request->input('lat'), 'lon' => (float) $request->input('lon')] : null,
             'races' => $races,
             'today' => $this->clock->now()->format('Y-m-d'),
+            'canAdd' => ShowSourcesController::isAdmin($request),
         ]);
     }
 }
