@@ -95,3 +95,19 @@ arch('the Strength application never reaches into infrastructure')
         'Illuminate\Database\Eloquent',
         'Cadence\Strength\Infrastructure',
     ]);
+
+// RaceCatalog context (Trailfinder) — explicit inward-only boundaries.
+arch('the RaceCatalog domain depends on nothing outward')
+    ->expect('Cadence\RaceCatalog\Domain')
+    ->not->toUse([
+        'Illuminate',
+        'Cadence\RaceCatalog\Application',
+        'Cadence\RaceCatalog\Infrastructure',
+    ]);
+
+arch('the RaceCatalog application never reaches into infrastructure')
+    ->expect('Cadence\RaceCatalog\Application')
+    ->not->toUse([
+        'Illuminate\Database\Eloquent',
+        'Cadence\RaceCatalog\Infrastructure',
+    ]);

@@ -12,4 +12,7 @@ php artisan package:discover --ansi || true
 php artisan migrate --force --no-interaction
 php artisan view:cache || true
 
+# Scheduler (nightly Trailfinder race sync, …) alongside the web server.
+php artisan schedule:work >> storage/logs/scheduler.log 2>&1 &
+
 exec frankenphp run --config /etc/caddy/Caddyfile

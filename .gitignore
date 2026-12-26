@@ -24,7 +24,12 @@
 /storage/*.key
 /storage/pail
 /vendor
+# Local, private knowledge base for Claude sessions — never pushed to GitHub
+/CLAUDE.local.md
 _ide_helper.php
 Homestead.json
 Homestead.yaml
 Thumbs.db
+
+# Storybook build output
+/storybook-static

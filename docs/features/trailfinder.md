@@ -1,0 +1,151 @@
+# Feature — Trailfinder (trouver une course, en faire un objectif)
+
+> Cadrage léger, 2026-12-26. Statut : **à valider**. Rien n'est codé tant que ce cadrage et les écrans Storybook ne sont pas validés.
+
+## 1. Le besoin
+
+Trouver des **courses** (trails, 10 km, semis, marathons) **autour de moi ou dans une région**, voir leur **tracé GPX** et leur profil, puis en un clic **en faire un objectif** dans Cadence (programme d'entraînement construit autour).
+
+- Usage **perso uniquement** (un seul athlète).
+- La base doit être **la plus complète possible** : une **synchro automatique chaque nuit** qui va chercher partout, plus une **synchro manuelle** à la demande.
+- « Courses » = événements organisés (date, épreuves, inscription) **et** leurs tracés GPX.
+
+## 2. Ce qui existe
+
+### Sur le marché
+| Acteur | Fort | Manque |
+|---|---|---|
+| Finishers | Le plus complet en France, recherche par région | Pas d'API, carte « autour de moi » faible |
+| RunningMap.org | Recherche par géolocalisation | Pas d'API publiée |
+| Mile Republic, Ahotu, Kikourou | Gros calendriers | Pas d'API, CGU fermées |
+| FFA (athle.fr, base CALORG) | Source officielle des courses labellisées | Pas d'open data (pages web + PDF) |
+| DATAtourisme | Open data (Licence Ouverte) | Peu de courses, pas de catégorie sport |
+| Tracedetrail, OpenRunner | Grosses bibliothèques de GPX de trails | Pas de calendrier fiable |
+
+**Constat :** aucune source ouverte ne couvre tout. La valeur de Trailfinder, c'est **l'agrégation + la fusion des doublons + le lien avec l'entraînement** (personne ne fait « course trouvée → plan d'entraînement »).
+
+### Dans Cadence (à réutiliser)
+- `Training` : `CreateProgram` prend déjà `targetRaceName`, `targetRaceDate`, `priority` et des objectifs (`RACE_TIME` + distance). `RaceGoalView` l'affiche dans Progression. → « En faire mon objectif » = ouvrir `ProgramForm` **pré-rempli**.
+- Leaflet déjà présent (`features/activity/components/RouteLeaflet.tsx`).
+- IA : `GeminiClient` (décision Cadence : Gemini, pas Claude) → réutilisé pour l'extraction depuis les pages d'organisateurs.
+- **Manque** : pas de Storybook, pas de scheduler en prod (un seul conteneur FrankenPHP, `routes/console.php` vide).
+
+## 3. Ce qu'on pourrait faire (le champ des possibles)
+
+1. Recherche carte + liste : rayon autour de moi / d'une ville, région, département.
+2. Filtres : dates, distance, D+, type (route / trail / ultra / cross), prix, inscriptions ouvertes.
+3. Fiche course : éditions, épreuves (10/25/50 km…), tracé GPX sur carte, profil altimétrique, lien d'inscription, source(s).
+4. « En faire mon objectif » → programme Cadence pré-rempli.
+5. Synchro nocturne multi-sources + bouton « Synchroniser » + écran d'état des sources.
+6. Fusion des doublons (même course vue par plusieurs sources).
+7. Extraction IA : coller l'URL d'une course → fiche créée.
+8. Favoris / « à surveiller » + alerte ouverture des inscriptions.
+9. Suggestions : « courses de préparation » compatibles avec mon objectif (ex. un semi 6 semaines avant).
+10. Mes courses passées : j'y dépose mon GPX (→ `Activity`), temps + tracé réalisé vs officiel.
+11. Météo / climat moyen à la date, accès, hébergement.
+
+## 4. Ce qu'on fait
+
+### V1 — à valider
+- **Catalogue** : courses → éditions → épreuves (distance, D+, type, GPX si dispo).
+- **Sources V1** : calendrier FFA + **2 plateformes d'inscription** + **extraction IA depuis une URL** (ajout manuel) + GPX (lien sur la page orga, sinon Tracedetrail/OpenRunner).
+- **Synchro** : chaque nuit + bouton manuel ; écran « Sources » (dernier passage, nb ajoutées / mises à jour / erreurs).
+- **Fusion des doublons** : même date ± 1 j, départs à moins de 2 km, noms proches → une seule course, plusieurs sources.
+- **Écrans** : Recherche (carte + liste), Fiche course (tracé + profil), Sources.
+- **Mes courses passées** : « J'y ai participé » + dépôt de mon GPX → `Activity` liée, temps et tracé affichés sur la fiche.
+- **Correction à la main** des fiches (champ corrigé = verrouillé contre la synchro).
+- **Objectif** : bouton « En faire mon objectif » → `ProgramForm` pré-rempli + lien programme ↔ épreuve.
+
+### V2 — plus tard
+Favoris + alertes inscriptions, suggestions de courses de préparation, sources supplémentaires, météo.
+
+### Hors périmètre
+Inscription / paiement dans l'app, partage public, avis et notes, l'app muscu (chantier séparé, après Trailfinder).
+
+## 5. Les sources
+
+| Source | Apporte | Méthode | Prio |
+|---|---|---|---|
+| FFA (athle.fr) | Courses labellisées, officielles | Lecture des pages calendrier | V1 |
+| Plateformes d'inscription (Njuko, Klikego, Protiming…) | Courses à jour, liens d'inscription | Listes publiques | V1 (2 au choix) |
+| Page organisateur (URL) | Détail, prix, GPX | Extraction IA (Gemini) | V1 |
+| Tracedetrail, OpenRunner | GPX | Recherche par nom + date | V1 |
+| DATAtourisme | Compléments | API open data | V2 |
+
+**Règles** : respecter `robots.txt` et les CGU, rythme lent (la nuit, une requête toutes les quelques secondes), garder la **provenance** de chaque donnée. Pas de scraping de Finishers / Kikourou / Mile Republic (leurs données sont leur fonds de commerce).
+
+## 6. Domaine — nouveau contexte `RaceCatalog`
+
+| Terme | Sens |
+|---|---|
+| **Race** | Une course dans le temps (« Trail des Templiers »). |
+| **Edition** | Une année de la course : date, lieu (point de départ), lien d'inscription, statut des inscriptions. |
+| **RaceEvent** | Une épreuve d'une édition : distance, D+, type (road / trail / ultra / cross), tracé. |
+| **Track** | Le GPX d'une épreuve (fichier + profil calculé). |
+| **SourceRecord** | Ce qu'une source a dit d'une édition (données brutes + URL + date de lecture). |
+| **SyncRun** | Un passage de synchro (source, début/fin, compteurs, erreurs). |
+
+- **Ports** : `RaceSource` (un adaptateur par source), `TrackFetcher`, `PageExtractor` (IA), `Geocoder`.
+- **Invariants (à confirmer)** : une `Edition` par `(Race, date)` ; une épreuve a une distance > 0 ; une donnée saisie à la main n'est jamais écrasée par une synchro.
+- **Lien avec `Training`** : événement `race-event.targeted` → `Training` crée le programme (pas d'écriture directe entre contextes, doctrine `50-domain-map.md`).
+
+## 7. Technique
+
+- **Dans Cadence** (Laravel, modular monolith) : `src/RaceCatalog/{Domain,Application,Infrastructure}`, TDD + agents existants.
+- **Catalogue global, pas par tenant** : Cadence a 5 comptes. Les courses sont des données publiques, partagées comme la bibliothèque d'exercices (`exercises.tenant_id` nullable) ; seuls les objectifs (et plus tard les favoris) sont par tenant. L'écran « Sources » et la synchro manuelle sont réservés au propriétaire.
+- **Recherche géo sur SQLite** : rectangle (bounding box) indexé sur lat/lon + distance exacte (haversine) en PHP. Suffisant pour ~30 000 éditions ; pas besoin de PostGIS.
+- **GPX** : fichiers dans le volume `/data`, profil (distance, D+, altitude) calculé à l'import.
+- **Synchro** : Laravel Scheduler + jobs en file d'attente. **À ajouter en prod** : un process scheduler/worker dans le conteneur (ou un 2ᵉ service dans `docker-compose.prod.yml`).
+- **Storybook** : à installer dans Cadence (React + Vite) pour valider les écrans avec les vrais composants avant de coder le backend.
+
+## 8. Écrans à maquetter dans Storybook
+
+1. **Recherche** — recherche + « Filtrer » à gauche ; carte + liste ; la page ne défile pas, la liste a sa propre barre (10 lignes, +10). Fiches dans le même onglet.
+2. **Fiche course** — en-tête (nom, date, lieu, statut inscriptions), épreuves en onglets, carte du tracé + profil altimétrique, sources, bouton « En faire mon objectif ».
+3. **En faire mon objectif** — `ProgramForm` pré-rempli (course, date, distance, priorité A/B/C, objectif chrono).
+4. **Sources** — liste des sources, dernier passage, compteurs, erreurs, bouton « Synchroniser ».
+5. **Ajouter par URL** — coller un lien → aperçu extrait par l'IA → valider.
+
+## 9. Réponses et questions ouvertes
+
+Réponses (2026-12-26) :
+- **Zone de synchro** : synchro nocturne sur **Île-de-France + Bretagne** (Ambon, Morbihan) ; la recherche reste possible **partout** (synchro manuelle ou ajout par URL pour le reste).
+- **Rayon** : choisi librement par l'utilisateur, **autour d'une adresse** saisie (pas la position du téléphone).
+- **Courses passées** : gardées pour **mon** historique (les courses que j'ai faites, avec mon GPX). Pas de liste des éditions sur la fiche (décision 2026-12-26 : sans intérêt) ; seulement « Tu l'as courue en 2026 · 28 km en 2:41:12 » quand j'ai couru une édition précédente.
+
+- **Inscription** : l'app affiche le **lien officiel** de la course, l'inscription se fait sur le site de l'organisateur. Les plateformes d'inscription ne servent que de **sources** pour remplir le catalogue ; le choix des 2 premières est délégué (relevé de couverture IDF + Bretagne).
+- **Mes courses passées** : sur une course passée, bouton « J'y ai participé » → j'y dépose **mon GPX** (importé comme `Activity`, import GPX existant) → la fiche montre mon temps, mon tracé vs le tracé officiel, et l'historique de mes participations. → passe en **V1**.
+- **Correction à la main** : oui. Un champ corrigé à la main est verrouillé, la synchro ne l'écrase plus.
+
+Plus de question ouverte : prochaine étape = Storybook + écrans.
+
+Maquettes (2026-12-26) : **format téléphone d'abord** (iPhone 15), codes mobiles de Cocooning. Fiche course = **mise en page C « carte plein écran »** (tracé en haut, panneau en bas : titre fixe, puis actions, « Ma course », « Parcours officiel », sources). Barre du bas proposée à 5 onglets : Accueil · Programme · Courses · Progrès · Coach (à valider).
+
+## 10. Avancement
+
+- **2026-12-26 — tranche 1 (backend, TDD)** : contexte `src/RaceCatalog`.
+  - Domaine : `Race` (agrégat global, non tenant) → `Edition` (une par année) → `RaceEvent` ; `GeoPoint` (haversine + boîte), `SourceRef`, `RaceMatcher` (même nom normalisé + < 15 km = même course), `RaceSearch`. Ultra = trail ≥ 42 km (convention ITRA).
+  - Cas d'usage : `RecordListing` (ingestion d'une fiche source : découverte / nouvelle édition / révision / inchangée, fusion multi-sources) et `SearchRaces` (rayon 1–300 km, dates, distance, D+, type, inscriptions ouvertes, passées, texte).
+  - Infra : tables `races` + `race_source_refs`, dépôt Eloquent avec outbox et verrou optimiste.
+  - Reste : 1re source (calendrier FFA) + synchro de nuit, géocodage d'adresse, pages Inertia branchées sur les vues Storybook, « Mon objectif » → Training, « J'y ai participé », corrections verrouillées.
+- **2026-12-27 — tranche 2 (sources + synchro)** :
+  - **FFA écartée** : `robots.txt` d'athle.fr interdit `/competitions/` et tout `bases.athle.fr`.
+  - 1re source = **DATAtourisme** (open data des offices de tourisme, Licence Ouverte, CSV régional quotidien sur data.gouv.fr) : ~37 courses Bretagne + IDF, distances rarement données (lues dans le texte quand présentes). Une édition peut donc exister sans épreuves connues ; une autre source les complète.
+  - `RaceSource` (port), `SyncCatalog` (une passe par source, fiche invalide ignorée et comptée, source en panne = passe en échec sans bloquer les autres), journal `race_sync_runs`.
+  - `php artisan races:sync [--source=] [--zone=*] [--manual]`, planifiée chaque nuit à 03:30 (`TRAILFINDER_SYNC_AT`), zones `TRAILFINDER_ZONES=bre,idf`. Le conteneur prod lance désormais `schedule:work` dans `docker/entrypoint.sh`.
+  - Candidats suivants (robots.txt autorise les pages course) : Klikego (Bretagne), Protiming (IDF) — à valider.
+- **2026-12-27 — tranche 3 (plateformes)** : sources **Klikego** (une requête de recherche par région, cartes : date, nom, ville, distances) et **Protiming** (listes running + trail paginées, filtrées sur les départements des zones, puis fiche de chaque course : épreuves, prix, disponibilité via schema.org ; 1 s entre deux requêtes, `TRAILFINDER_PAUSE_MS`). Villes positionnées par la Géoplateforme IGN (BAN), mis en cache 180 j. Règles de texte communes (`RaceText` : course ou marche, type, distances, dates FR) et zones → départements (`SyncZones`).
+  - Essai réel (bre + idf) : **199 courses** (Bretagne 129, IDF 70), 16 fusionnées entre sources, 36 sans distance connue ; ~2 min 20.
+
+### Tranche 4 — écrans branchés (2026-12-26)
+
+- Routes (`RaceCatalogServiceProvider`, web+auth) : `GET /races` (recherche, query `lat lon place radius q from to min max dplus kinds open past`),
+  `GET /races/places?q=` (suggestions Géoplateforme), `GET /races/{raceId}/{date}` (fiche d'une édition), `GET /races/sources`,
+  `POST /races/sync` (réservé à `TRAILFINDER_ADMINS`).
+- Synchro manuelle : le bouton pose un drapeau (cache) ; le scheduler lance `races:sync --if-requested` chaque minute (trigger MANUAL).
+  Chaque passage est enregistré `RUNNING` dès le début → l'écran Sources se rafraîchit toutes les 5 s pendant la synchro.
+- « Mon objectif » crée un programme Training (`POST /program`, nom + date de course, objectif RACE_TIME si chrono saisi).
+  La fiche reconnaît la course ciblée par (nom, date) → « Voir mon programme ».
+- Pages Inertia `pages/Races/{Search,Show,Sources}.tsx` (containers) sur les vues Storybook ; `AppLayout fullBleed` pour ces écrans.
+- Barre du bas à 5 onglets : Accueil · Programme (Programmes/Allures) · Courses · Progrès (Progression/Forme) · Coach.
+- Masqué tant que non fait : Corriger, J'y ai participé, Ajouter par lien, activer/désactiver une source, ajouter une région.

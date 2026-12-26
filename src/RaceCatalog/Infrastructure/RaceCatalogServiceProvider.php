@@ -1,0 +1,75 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Cadence\RaceCatalog\Infrastructure;
+
+use Cadence\RaceCatalog\Application\Port\Geocoder;
+use Cadence\RaceCatalog\Application\Port\SyncRequests;
+use Cadence\RaceCatalog\Application\UseCase\RecordListing\RecordListingUseCase;
+use Cadence\RaceCatalog\Application\UseCase\SyncCatalog\SyncCatalogUseCase;
+use Cadence\RaceCatalog\Domain\Port\RaceRepository;
+use Cadence\RaceCatalog\Domain\Port\SyncRunRepository;
+use Cadence\RaceCatalog\Infrastructure\Console\SyncRacesCommand;
+use Cadence\RaceCatalog\Infrastructure\Geo\GeoplateformeGeocoder;
+use Cadence\RaceCatalog\Infrastructure\Http\Controller\SuggestPlacesController;
+use Cadence\RaceCatalog\Infrastructure\Http\Controller\ShowSourcesController;
+use Cadence\RaceCatalog\Infrastructure\Http\Controller\ShowRaceController;
+use Cadence\RaceCatalog\Infrastructure\Http\Controller\SearchRacesController;
+use Cadence\RaceCatalog\Infrastructure\Http\Controller\RequestSyncController;
+use Cadence\RaceCatalog\Infrastructure\Persistence\Eloquent\EloquentRaceRepository;
+use Cadence\RaceCatalog\Infrastructure\Persistence\Eloquent\EloquentSyncRunRepository;
+use Cadence\RaceCatalog\Infrastructure\Provider\CacheSyncRequests;
+use Cadence\RaceCatalog\Infrastructure\Source\DataTourisme\DataTourismeSource;
+use Cadence\RaceCatalog\Infrastructure\Source\Klikego\KlikegoSource;
+use Cadence\RaceCatalog\Infrastructure\Source\Protiming\ProtimingSource;
+use Cadence\Shared\Clock\Clock;
+use Cadence\Shared\Identifier\IdGenerator;
+use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Contracts\Foundation\Application;
+use Illuminate\Support\Facades\Route;
+use Illuminate\Support\ServiceProvider;
+
+/** Trailfinder — the race catalogue and its nightly sync. */
+final class RaceCatalogServiceProvider extends ServiceProvider
+{
+    /** Every source the sync reads, in order. Each must respect its site's robots.txt and terms. */
+    private const SOURCES = [DataTourismeSource::class, KlikegoSource::class, ProtimingSource::class];
+
+    public function register(): void
+    {
+        $this->app->bind(RaceRepository::class, EloquentRaceRepository::class);
+        $this->app->bind(SyncRunRepository::class, EloquentSyncRunRepository::class);
+        $this->app->bind(Geocoder::class, GeoplateformeGeocoder::class);
+        $this->app->bind(SyncRequests::class, CacheSyncRequests::class);
+        $this->app->when(ProtimingSource::class)->needs('$pauseMs')->giveConfig('cadence.trailfinder.pause_ms');
+        $this->app->tag(self::SOURCES, 'race-catalog.sources');
+        $this->app->bind(SyncCatalogUseCase::class, fn (Application $app): SyncCatalogUseCase => new SyncCatalogUseCase(
+            $app->tagged('race-catalog.sources'),
+            $app->make(RecordListingUseCase::class),
+            $app->make(SyncRunRepository::class),
+            $app->make(IdGenerator::class),
+            $app->make(Clock::class),
+        ));
+    }
+
+    public function boot(): void
+    {
+        if ($this->app->runningInConsole()) {
+            $this->commands([SyncRacesCommand::class]);
+        }
+
+        $this->callAfterResolving(Schedule::class, function (Schedule $schedule): void {
+            $schedule->command('races:sync')->dailyAt((string) config('cadence.trailfinder.sync_at'))->withoutOverlapping()->onOneServer();
+            $schedule->command('races:sync --if-requested')->everyMinute()->withoutOverlapping()->onOneServer();
+        });
+
+        Route::middleware(['web', 'auth'])->prefix('races')->group(function (): void {
+            Route::get('/', SearchRacesController::class)->name('races.index');
+            Route::get('/places', SuggestPlacesController::class)->name('races.places');
+            Route::get('/sources', ShowSourcesController::class)->name('races.sources');
+            Route::post('/sync', RequestSyncController::class)->name('races.sync');
+            Route::get('/{raceId}/{date}', ShowRaceController::class)->where('date', '\\d{4}-\\d{2}-\\d{2}')->name('races.show');
+        });
+    }
+}

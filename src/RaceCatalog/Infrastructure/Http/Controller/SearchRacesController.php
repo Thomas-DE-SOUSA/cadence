@@ -1,0 +1,42 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Cadence\RaceCatalog\Infrastructure\Http\Controller;
+
+use Cadence\RaceCatalog\Application\UseCase\SearchRaces\RaceResult;
+use Cadence\RaceCatalog\Application\UseCase\SearchRaces\SearchRacesUseCase;
+use Cadence\RaceCatalog\Infrastructure\Http\Request\SearchRacesRequest;
+use Cadence\RaceCatalog\Infrastructure\Provider\TrainingRaceTargets;
+use Cadence\RaceCatalog\Infrastructure\Read\RaceView;
+use Cadence\Shared\Application\TenantContext;
+use Cadence\Shared\Clock\Clock;
+use Inertia\Inertia;
+use Inertia\Response;
+
+/** GET /races — the race search (list + map). No origin yet: the screen asks for a place. */
+final class SearchRacesController
+{
+    public function __construct(
+        private readonly SearchRacesUseCase $search,
+        private readonly TrainingRaceTargets $targets,
+        private readonly TenantContext $tenant,
+        private readonly Clock $clock,
+    ) {
+    }
+
+    public function __invoke(SearchRacesRequest $request): Response
+    {
+        $targets = $this->targets->forTenant($this->tenant->current());
+        $races = $request->hasOrigin()
+            ? array_map(static fn (RaceResult $r): array => RaceView::summary($r, $targets), $this->search->execute($request->toInput()))
+            : [];
+
+        return Inertia::render('Races/Search', [
+            'criteria' => $request->criteria(),
+            'origin' => $request->hasOrigin() ? ['lat' => (float) $request->input('lat'), 'lon' => (float) $request->input('lon')] : null,
+            'races' => $races,
+            'today' => $this->clock->now()->format('Y-m-d'),
+        ]);
+    }
+}

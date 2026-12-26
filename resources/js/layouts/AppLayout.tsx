@@ -19,15 +19,7 @@ interface AuthUser {
     initial: string;
 }
 
-function AccountMenu({
-    user,
-    athlete,
-    onOpenTheme,
-}: {
-    user: AuthUser | null;
-    athlete: AthleteSummary | null;
-    onOpenTheme: () => void;
-}) {
+function AccountMenu({ user, athlete, onOpenTheme }: { user: AuthUser | null; athlete: AthleteSummary | null; onOpenTheme: () => void }) {
     const [open, setOpen] = useState(false);
     const ref = useRef<HTMLDivElement>(null);
     const initial = user?.initial ?? athlete?.initial ?? '?';
@@ -101,15 +93,25 @@ function AccountMenu({
  * route (e.g. "/strength") doesn't stay highlighted on a child ("/strength/sessions").
  */
 function activeHref(path: string, items: NavItem[]): string {
+    const matches = (href: string) => (href === '/' ? path === '/' : path === href || path.startsWith(href + '/'));
     let best = '';
-    for (const { href } of items) {
-        const match = href === '/' ? path === '/' : path === href || path.startsWith(href + '/');
-        if (match && href.length > best.length) best = href;
+    let bestLength = 0;
+    for (const { href, sections = [] } of items) {
+        for (const candidate of [href, ...sections.map((s) => s.href)]) {
+            if (matches(candidate) && candidate.length > bestLength) {
+                best = href;
+                bestLength = candidate.length;
+            }
+        }
     }
     return best;
 }
 
-export function AppLayout({ children }: { children: ReactNode }) {
+/**
+ * @param fullBleed the page fills the space between the bars itself (phone-first
+ *        screens with their own scroll, e.g. Courses) — no padding, no page scroll.
+ */
+export function AppLayout({ children, fullBleed = false }: { children: ReactNode; fullBleed?: boolean }) {
     const page = usePage();
     const path = page.url.split('?')[0];
     const flashProps = page.props.flash as { status?: string; error?: string } | undefined;
@@ -126,6 +128,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
     const mode: 'run' | 'strength' = path.startsWith('/strength') ? 'strength' : 'run';
     const nav = mode === 'strength' ? strengthNavItems : navItems;
     const activeNav = activeHref(path, nav);
+    const sections = nav.find((n) => n.href === activeNav)?.sections ?? [];
     const addAction = mode === 'strength' ? { href: '/strength/sessions/new', label: 'Séance' } : { href: '/activities/new', label: 'Activité' };
     // Editor screens (template editor, "do the session") have their own sticky
     // action bar, so the mobile tab bar is suppressed there.
@@ -143,10 +146,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
         }
     }, [flashError]);
 
-    const raceChip =
-        athlete?.raceDaysLeft !== null && athlete?.raceDaysLeft !== undefined && athlete.raceDaysLeft >= 0
-            ? `J-${athlete.raceDaysLeft}`
-            : null;
+    const raceChip = athlete?.raceDaysLeft !== null && athlete?.raceDaysLeft !== undefined && athlete.raceDaysLeft >= 0 ? `J-${athlete.raceDaysLeft}` : null;
 
     return (
         <div className={`min-h-screen text-neutral-900${mode === 'strength' ? ' mode-strength' : ''}`}>
@@ -241,9 +241,34 @@ export function AppLayout({ children }: { children: ReactNode }) {
             )}
 
             {/* Content */}
-            <main className="px-4 pb-24 pt-24 sm:px-6 md:px-8 md:pb-14 lg:px-10">
-                <div className="mx-auto max-w-7xl">{children}</div>
-            </main>
+            {fullBleed ? (
+                <main className="fixed inset-x-0 bottom-[calc(57px+env(safe-area-inset-bottom))] top-16 md:bottom-0">
+                    <div className="relative mx-auto h-full max-w-xl md:border-x md:border-neutral-200">{children}</div>
+                </main>
+            ) : (
+                <main className="px-4 pb-24 pt-24 sm:px-6 md:px-8 md:pb-14 lg:px-10">
+                    <div className="mx-auto max-w-7xl">
+                        {sections.length > 1 && (
+                            <div className="mb-5 inline-flex rounded-full border border-neutral-200 bg-white p-1 text-sm font-semibold">
+                                {sections.map((s) => (
+                                    <Link
+                                        key={s.href}
+                                        href={s.href}
+                                        className={`cursor-pointer rounded-full px-4 py-1.5 transition-colors ${
+                                            path === s.href || path.startsWith(s.href + '/')
+                                                ? 'bg-brand-500 text-white'
+                                                : 'text-neutral-500 hover:text-neutral-800'
+                                        }`}
+                                    >
+                                        {s.label}
+                                    </Link>
+                                ))}
+                            </div>
+                        )}
+                        {children}
+                    </div>
+                </main>
+            )}
 
             <ThemePicker open={themeOpen} onClose={() => setThemeOpen(false)} />
 

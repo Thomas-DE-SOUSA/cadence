@@ -238,3 +238,13 @@ html.dark body {
 .dark input::placeholder,
 .dark textarea::placeholder { color: #6b7280; }
 
+
+/* Bottom sheet entrance (components/ui/BottomSheet). */
+@keyframes sheet-up {
+    from {
+        transform: translateY(100%);
+    }
+    to {
+        transform: translateY(0);
+    }
+}
