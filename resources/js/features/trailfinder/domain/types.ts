@@ -59,6 +59,8 @@ export interface Participation {
     eventName: string;
     movingSeconds: number;
     distanceMeters: number;
+    /** D+ of the run as recorded (absent in old mock-ups: computed from the track). */
+    elevationGainMeters?: number | null;
     track: TrackPoint[];
 }
 
@@ -101,6 +103,8 @@ export interface RaceDetail {
     lockedFields: string[];
     /** The athlete may edit the shared catalogue (add a GPX…). */
     canEdit?: boolean;
+    /** My runs around this past edition's day, when I have not said I ran it. */
+    candidates?: { activityId: string; date: string; distanceMeters: number; movingSeconds: number }[];
 }
 
 /** Search criteria. The origin is an address typed by the athlete. */

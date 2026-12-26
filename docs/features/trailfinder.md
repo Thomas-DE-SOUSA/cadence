@@ -160,3 +160,12 @@ Maquettes (2026-12-26) : **format téléphone d'abord** (iPhone 15), codes mobil
   `RaceTrack` (table `race_tracks`, une trace par épreuve, remplacée si renvoyée), jamais touché par la synchro.
   Points `<trkpt>` ou `<rtept>` ; sans altitudes → altimétrie IGN (`data.geopf.fr/altimetrie`, RGE ALTI) sur ≤ 400 points.
   D+ calculé avec un seuil anti-bruit de 3 m ; profil allégé à ≤ 400 points. Le D+ du GPX remplace celui des sources à l'affichage.
+
+### Tranche 6 — « J'y ai participé » (2026-12-27)
+
+- `Participation` (table `race_participations`, propre à chaque compte, une par édition) : une de mes sorties (Activity) est ma course.
+  Règles : édition passée, épreuve de l'édition (sauf si l'édition n'a pas d'épreuves connues), sortie à moi, datée à ±2 jours de la course.
+- `POST /races/{raceId}/{date}/participation` (`event`, `activity_id` ou `gpx`) ; `DELETE` pour retirer.
+  Un GPX déposé devient une sortie via `GpxActivityImporter` (extrait de l'import GPX d'Activity, réutilisé par les deux) ; le même fichier deux fois redonne la même sortie.
+- Fiche : sorties du jour proposées, « Ma course » (temps, allure, D+, lien vers la sortie, retirer), mon tracé sur la carte
+  (en pointillés sur le parcours officiel, ou seul s'il n'y en a pas). Recherche : `participated` sur les cartes.

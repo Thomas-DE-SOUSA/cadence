@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Cadence\RaceCatalog\Infrastructure;
 
+use Cadence\RaceCatalog\Application\Port\AthleteRuns;
 use Cadence\RaceCatalog\Application\Port\ElevationLookup;
 use Cadence\RaceCatalog\Application\Port\Geocoder;
 use Cadence\RaceCatalog\Application\Port\SyncRequests;
@@ -12,7 +13,11 @@ use Cadence\RaceCatalog\Application\UseCase\SyncCatalog\SyncCatalogUseCase;
 use Cadence\RaceCatalog\Domain\Port\RaceRepository;
 use Cadence\RaceCatalog\Domain\Port\SyncRunRepository;
 use Cadence\RaceCatalog\Infrastructure\Console\SyncRacesCommand;
+use Cadence\RaceCatalog\Domain\Port\ParticipationRepository;
 use Cadence\RaceCatalog\Domain\Port\RaceTrackRepository;
+use Cadence\RaceCatalog\Infrastructure\Http\Controller\RecordParticipationController;
+use Cadence\RaceCatalog\Infrastructure\Persistence\Eloquent\EloquentParticipationRepository;
+use Cadence\RaceCatalog\Infrastructure\Provider\ActivityAthleteRuns;
 use Cadence\RaceCatalog\Infrastructure\Geo\GeoplateformeElevation;
 use Cadence\RaceCatalog\Infrastructure\Geo\GeoplateformeGeocoder;
 use Cadence\RaceCatalog\Infrastructure\Http\Controller\AttachTrackController;
@@ -49,6 +54,8 @@ final class RaceCatalogServiceProvider extends ServiceProvider
         $this->app->bind(SyncRequests::class, CacheSyncRequests::class);
         $this->app->bind(RaceTrackRepository::class, EloquentRaceTrackRepository::class);
         $this->app->bind(ElevationLookup::class, GeoplateformeElevation::class);
+        $this->app->bind(ParticipationRepository::class, EloquentParticipationRepository::class);
+        $this->app->bind(AthleteRuns::class, ActivityAthleteRuns::class);
         $this->app->when([ProtimingSource::class, KlikegoSource::class])->needs('$pauseMs')->giveConfig('cadence.trailfinder.pause_ms');
         $this->app->tag(self::SOURCES, 'race-catalog.sources');
         $this->app->bind(SyncCatalogUseCase::class, fn (Application $app): SyncCatalogUseCase => new SyncCatalogUseCase(
@@ -76,6 +83,8 @@ final class RaceCatalogServiceProvider extends ServiceProvider
             Route::get('/places', SuggestPlacesController::class)->name('races.places');
             Route::get('/sources', ShowSourcesController::class)->name('races.sources');
             Route::post('/sync', RequestSyncController::class)->name('races.sync');
+            Route::post('/{raceId}/{date}/participation', [RecordParticipationController::class, 'store'])->where('date', '\\d{4}-\\d{2}-\\d{2}')->name('races.participation.store');
+            Route::delete('/{raceId}/{date}/participation', [RecordParticipationController::class, 'destroy'])->where('date', '\\d{4}-\\d{2}-\\d{2}')->name('races.participation.destroy');
             Route::post('/{raceId}/{date}/tracks', AttachTrackController::class)->where('date', '\\d{4}-\\d{2}-\\d{2}')->name('races.tracks.attach');
             Route::get('/{raceId}/{date}', ShowRaceController::class)->where('date', '\\d{4}-\\d{2}-\\d{2}')->name('races.show');
         });

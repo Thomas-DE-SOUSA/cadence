@@ -50,20 +50,22 @@ export function ParticipationDialog(p: ParticipationDialogProps) {
                 <p className="text-sm text-neutral-500">
                     {p.raceName} · {p.year}
                 </p>
-                <div>
-                    <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-neutral-500">Épreuve courue</p>
-                    <div className="flex flex-wrap gap-1.5">
-                        {p.events.map((e) => (
-                            <button
-                                key={e.id}
-                                onClick={() => p.onChange?.({ eventId: e.id })}
-                                className={`rounded-full border px-3 py-1 text-xs font-medium ${e.id === p.eventId ? 'border-amber-500 bg-amber-500 text-white' : 'border-neutral-200 text-neutral-600 hover:bg-neutral-50'}`}
-                            >
-                                {e.name}
-                            </button>
-                        ))}
+                {p.events.length > 0 && (
+                    <div>
+                        <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-neutral-500">Épreuve courue</p>
+                        <div className="flex flex-wrap gap-1.5">
+                            {p.events.map((e) => (
+                                <button
+                                    key={e.id}
+                                    onClick={() => p.onChange?.({ eventId: e.id })}
+                                    className={`rounded-full border px-3 py-1 text-xs font-medium ${e.id === p.eventId ? 'border-amber-500 bg-amber-500 text-white' : 'border-neutral-200 text-neutral-600 hover:bg-neutral-50'}`}
+                                >
+                                    {e.name}
+                                </button>
+                            ))}
+                        </div>
                     </div>
-                </div>
+                )}
 
                 {p.preview ? (
                     <div className="space-y-3">

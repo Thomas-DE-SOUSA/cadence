@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace Cadence\RaceCatalog\Infrastructure\Read;
 
+use Cadence\RaceCatalog\Application\Port\AthleteRun;
 use Cadence\RaceCatalog\Application\UseCase\SearchRaces\RaceEventResult;
 use Cadence\RaceCatalog\Application\UseCase\SearchRaces\RaceResult;
 use Cadence\RaceCatalog\Domain\Model\Edition;
+use Cadence\RaceCatalog\Domain\Model\Participation;
+use Cadence\RaceCatalog\Domain\ValueObject\GeoPoint;
 use Cadence\RaceCatalog\Domain\Model\Race;
 use Cadence\RaceCatalog\Domain\Model\RaceEvent;
 use Cadence\RaceCatalog\Domain\Model\RaceTrack;
@@ -29,7 +32,7 @@ final class RaceView
      *
      * @return array<string, mixed> RaceSummary
      */
-    public static function summary(RaceResult $r, array $targets, array $tracks = []): array
+    public static function summary(RaceResult $r, array $targets, array $tracks = [], bool $participated = false): array
     {
         $mine = array_values(array_filter($tracks, static fn (array $t): bool => $t['race_id'] === $r->raceId && $t['edition_date'] === $r->date));
 
@@ -53,7 +56,7 @@ final class RaceView
                 ];
             }, $r->events),
             'isPast' => $r->isPast,
-            'participated' => false,
+            'participated' => $participated,
             'targeted' => isset($targets[TrainingRaceTargets::key($r->name, $r->date)]),
         ];
     }
@@ -61,10 +64,12 @@ final class RaceView
     /**
      * @param array<string, string> $targets
      * @param list<RaceTrack>       $tracks  the edition's tracks
+     * @param array<string, array{participation: Participation, run: AthleteRun}> $runs my participations, by edition date
+     * @param list<AthleteRun>      $candidates my runs around this (past) edition's day, when I have not said I ran it
      *
      * @return array<string, mixed> RaceDetail
      */
-    public static function detail(Race $race, Edition $edition, string $today, array $targets, array $tracks = [], bool $canEdit = false): array
+    public static function detail(Race $race, Edition $edition, string $today, array $targets, array $tracks = [], bool $canEdit = false, array $runs = [], array $candidates = []): array
     {
         $tracks = array_map(static fn (RaceTrack $t): array => $t->toSnapshot(), $tracks);
         $s = $race->toSnapshot();
@@ -98,12 +103,18 @@ final class RaceView
                 ];
             }, $edition->events),
             'canEdit' => $canEdit,
+            'candidates' => array_map(static fn (AthleteRun $r): array => [
+                'activityId' => $r->id,
+                'date' => $r->date,
+                'distanceMeters' => $r->distanceMeters,
+                'movingSeconds' => $r->movingSeconds,
+            ], $candidates),
             'editions' => array_map(static fn (Edition $e): array => [
                 'editionId' => self::editionId($s['id'], $e->date),
                 'year' => (int) $e->year(),
                 'date' => $e->date,
                 'isPast' => $e->isPastOn($today),
-                'participation' => null,
+                'participation' => isset($runs[$e->date]) ? self::participation($runs[$e->date]['participation'], $runs[$e->date]['run'], $e) : null,
             ], $race->editions()),
             'sources' => array_map(static fn (array $ref): array => [
                 'name' => self::SOURCE_NAMES[$ref['source']] ?? $ref['source'],
@@ -122,6 +133,29 @@ final class RaceView
     public static function editionId(string $raceId, string $date): string
     {
         return $raceId.'/'.$date;
+    }
+
+    /** @return array<string, mixed> Participation */
+    private static function participation(Participation $p, AthleteRun $run, Edition $edition): array
+    {
+        $event = array_values(array_filter($edition->events, static fn (RaceEvent $e): bool => $e->distanceMeters === $p->eventDistanceMeters))[0] ?? null;
+        $points = [];
+        $d = 0;
+        foreach ($run->track as $i => [$lat, $lon]) {
+            if ($i > 0) {
+                $d += GeoPoint::fromStorage($run->track[$i - 1][0], $run->track[$i - 1][1])->metersTo(GeoPoint::fromStorage($lat, $lon));
+            }
+            $points[] = ['d' => $d, 'e' => 0, 'lat' => $lat, 'lon' => $lon];
+        }
+
+        return [
+            'activityId' => $run->id,
+            'eventName' => $event === null ? 'Course' : $event->name,
+            'movingSeconds' => $run->movingSeconds,
+            'distanceMeters' => $run->distanceMeters,
+            'elevationGainMeters' => $run->elevationGainMeters,
+            'track' => $points,
+        ];
     }
 
     /**

@@ -6,6 +6,7 @@ namespace Cadence\RaceCatalog\Infrastructure\Http\Controller;
 
 use Cadence\RaceCatalog\Application\UseCase\SearchRaces\RaceResult;
 use Cadence\RaceCatalog\Application\UseCase\SearchRaces\SearchRacesUseCase;
+use Cadence\RaceCatalog\Domain\Port\ParticipationRepository;
 use Cadence\RaceCatalog\Domain\Port\RaceTrackRepository;
 use Cadence\RaceCatalog\Infrastructure\Http\Request\SearchRacesRequest;
 use Cadence\RaceCatalog\Infrastructure\Provider\TrainingRaceTargets;
@@ -22,6 +23,7 @@ final class SearchRacesController
         private readonly SearchRacesUseCase $search,
         private readonly TrainingRaceTargets $targets,
         private readonly RaceTrackRepository $tracks,
+        private readonly ParticipationRepository $participations,
         private readonly TenantContext $tenant,
         private readonly Clock $clock,
     ) {
@@ -29,10 +31,13 @@ final class SearchRacesController
 
     public function __invoke(SearchRacesRequest $request): Response
     {
-        $targets = $this->targets->forTenant($this->tenant->current());
+        $tenant = $this->tenant->current();
+        $targets = $this->targets->forTenant($tenant);
         $results = $request->hasOrigin() ? $this->search->execute($request->toInput()) : [];
-        $tracks = $this->tracks->summaries(array_values(array_unique(array_map(static fn (RaceResult $r): string => $r->raceId, $results))));
-        $races = array_map(static fn (RaceResult $r): array => RaceView::summary($r, $targets, $tracks), $results);
+        $raceIds = array_values(array_unique(array_map(static fn (RaceResult $r): string => $r->raceId, $results)));
+        $tracks = $this->tracks->summaries($raceIds);
+        $ran = array_map(static fn (array $p): string => $p['race_id'].'|'.$p['edition_date'], $this->participations->editionsRun($tenant, $raceIds));
+        $races = array_map(static fn (RaceResult $r): array => RaceView::summary($r, $targets, $tracks, in_array($r->raceId.'|'.$r->date, $ran, true)), $results);
 
         return Inertia::render('Races/Search', [
             'criteria' => $request->criteria(),

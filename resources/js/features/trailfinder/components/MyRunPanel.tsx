@@ -6,7 +6,7 @@ import { formatKm, trackGain } from '../domain/format';
 import type { Participation, TrackPoint } from '../domain/types';
 
 /** "Ma course" — the athlete's own run on this edition (their GPX, imported as an Activity). */
-export function MyRunPanel({ run, officialTrack }: { run: Participation; officialTrack: TrackPoint[] }) {
+export function MyRunPanel({ run, officialTrack, onRemove }: { run: Participation; officialTrack: TrackPoint[]; onRemove?: () => void }) {
     const officialKm = officialTrack.length ? officialTrack[officialTrack.length - 1].d : null;
     const gap = officialKm ? run.distanceMeters - officialKm : null;
     return (
@@ -14,7 +14,7 @@ export function MyRunPanel({ run, officialTrack }: { run: Participation; officia
             <StatRow className="grid-cols-3">
                 <Stat value={formatDuration(run.movingSeconds)} label="Temps" />
                 <Stat value={formatPace(paceSecondsPerKm(run.distanceMeters, run.movingSeconds)).replace('/km', '')} label="Allure /km" />
-                <Stat value={`${trackGain(run.track)} m`} label="D+ mesuré" />
+                <Stat value={`${run.elevationGainMeters ?? trackGain(run.track)} m`} label="D+ mesuré" />
             </StatRow>
             <p className="mt-2 text-xs text-neutral-500">
                 {formatKm(run.distanceMeters)} enregistrés
@@ -22,6 +22,14 @@ export function MyRunPanel({ run, officialTrack }: { run: Participation; officia
                 <a href={`/activities/${run.activityId}`} className="font-medium text-brand-600 hover:underline">
                     voir la sortie
                 </a>
+                {onRemove && (
+                    <>
+                        {' · '}
+                        <button onClick={onRemove} className="font-medium text-neutral-500 hover:text-rose-600">
+                            retirer
+                        </button>
+                    </>
+                )}
             </p>
         </Section>
     );

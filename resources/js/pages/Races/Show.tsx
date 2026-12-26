@@ -4,6 +4,7 @@ import { toast } from 'sonner';
 import { AppLayout } from '@/layouts/AppLayout';
 import type { RaceDetail } from '@/features/trailfinder/domain/types';
 import { MakeObjectiveDialog } from '@/features/trailfinder/views/MakeObjectiveDialog';
+import { ParticipationDialog } from '@/features/trailfinder/views/ParticipationDialog';
 import { RaceDetailView } from '@/features/trailfinder/views/RaceDetailView';
 
 interface Props {
@@ -31,6 +32,25 @@ export default function RaceShow({ race, today }: Props) {
     const [saving, setSaving] = useState(false);
     const [uploading, setUploading] = useState(false);
     const gpxInput = useRef<HTMLInputElement>(null);
+    const runInput = useRef<HTMLInputElement>(null);
+    const [participationOpen, setParticipationOpen] = useState(false);
+    const [runId, setRunId] = useState<string | null>(null);
+    const [sendingRun, setSendingRun] = useState(false);
+
+    const participate = (data: { activity_id?: string; gpx?: File }) => {
+        setSendingRun(true);
+        router.post(
+            `/races/${race.raceId}/${race.date}/participation`,
+            { event: race.events.length ? eventId : null, ...data },
+            {
+                forceFormData: true,
+                preserveScroll: true,
+                onSuccess: () => setParticipationOpen(false),
+                onError: (errors) => toast.error(errors.participation ?? errors.gpx ?? errors.activity_id ?? "La course n'a pas pu être ajoutée."),
+                onFinish: () => setSendingRun(false),
+            },
+        );
+    };
 
     const sendTrack = (file: File) => {
         setUploading(true);
@@ -92,6 +112,39 @@ export default function RaceShow({ race, today }: Props) {
                         : undefined
                 }
                 addingTrack={uploading}
+                onParticipate={() => {
+                    setRunId(race.candidates?.[0]?.activityId ?? null);
+                    setParticipationOpen(true);
+                }}
+                onRemoveParticipation={() => router.delete(`/races/${race.raceId}/${race.date}/participation`, { preserveScroll: true })}
+            />
+            <ParticipationDialog
+                open={participationOpen}
+                raceName={race.name}
+                year={new Date(race.date).getFullYear()}
+                events={race.events}
+                eventId={eventId}
+                candidates={race.candidates ?? []}
+                selectedActivityId={runId}
+                preview={null}
+                onChange={(p) => {
+                    if (p.eventId) setEventId(p.eventId);
+                    if (p.selectedActivityId !== undefined) setRunId(p.selectedActivityId);
+                }}
+                onUpload={() => runInput.current?.click()}
+                onClose={() => setParticipationOpen(false)}
+                onSubmit={runId && !sendingRun ? () => participate({ activity_id: runId }) : undefined}
+            />
+            <input
+                ref={runInput}
+                type="file"
+                accept=".gpx,application/gpx+xml,application/xml,text/xml"
+                className="hidden"
+                onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    e.target.value = '';
+                    if (file) participate({ gpx: file });
+                }}
             />
             <input
                 ref={gpxInput}

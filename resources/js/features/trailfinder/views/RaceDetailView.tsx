@@ -26,6 +26,8 @@ export interface RaceDetailViewProps {
     onAddTrack?: (eventId: string) => void;
     /** A GPX is being sent. */
     addingTrack?: boolean;
+    /** "retirer" my run from this edition. */
+    onRemoveParticipation?: () => void;
 }
 
 const FLOAT = 'absolute top-3 z-10 flex h-10 w-10 items-center justify-center rounded-full bg-white text-neutral-800 shadow-md';
@@ -38,24 +40,23 @@ export function RaceDetailView(p: RaceDetailViewProps) {
     const r = p.race;
     const event = r.events.find((e) => e.id === p.selectedEventId) ?? r.events[0] ?? null;
     const myRun = r.editions.find((e) => e.editionId === r.editionId)?.participation ?? null;
-    const myRunOnEvent = myRun && event && myRun.eventName === event.name ? myRun : null;
+    // My GPX goes on the map next to the official course of my event — or alone when there is no official course.
+    const myRunOnEvent = myRun && (!event || myRun.eventName === event.name || !event.hasTrack) ? myRun : null;
+    const officialLine = event?.hasTrack ? [{ points: event.track, color: '#1c855a' }] : [];
     const mainAction = r.isPast ? (myRun || !p.onParticipate ? null : 'participate') : r.targeted ? 'program' : 'target';
     const canRegister = !r.isPast && r.registration === 'OPEN' && r.registrationUrl !== null;
 
     return (
         <div className="relative h-full overflow-hidden bg-neutral-100">
-            {!event?.hasTrack && <PlaceMap lat={r.lat} lon={r.lon} className="absolute inset-x-0 top-0 h-[52%]" />}
-            {event?.hasTrack && (
+            {!event?.hasTrack && !myRunOnEvent?.track.length && <PlaceMap lat={r.lat} lon={r.lon} className="absolute inset-x-0 top-0 h-[52%]" />}
+            {(event?.hasTrack || !!myRunOnEvent?.track.length) && (
                 <TrackMap
-                    lines={[
-                        { points: event.track, color: '#1c855a' },
-                        ...(myRunOnEvent ? [{ points: myRunOnEvent.track, color: '#f97316', dashed: true }] : []),
-                    ]}
+                    lines={[...officialLine, ...(myRunOnEvent ? [{ points: myRunOnEvent.track, color: '#f97316', dashed: officialLine.length > 0 }] : [])]}
                     className="absolute inset-x-0 top-0 h-[52%]"
                     zoomControl={false}
                 />
             )}
-            {myRunOnEvent && (
+            {myRunOnEvent && officialLine.length > 0 && (
                 <div className="absolute left-3 top-[calc(46%-40px)] z-10 flex gap-3 rounded-lg bg-white/95 px-2.5 py-1 text-[11px] font-semibold text-neutral-600 shadow">
                     <span className="inline-flex items-center gap-1">
                         <span className="h-0.5 w-3 bg-brand-500" /> Parcours officiel
@@ -156,7 +157,13 @@ export function RaceDetailView(p: RaceDetailViewProps) {
                             )}
                         </div>
                     )}
-                    {myRun && <MyRunPanel run={myRun} officialTrack={r.events.find((e) => e.name === myRun.eventName)?.track ?? []} />}
+                    {myRun && (
+                        <MyRunPanel
+                            run={myRun}
+                            officialTrack={r.events.find((e) => e.name === myRun.eventName)?.track ?? []}
+                            onRemove={p.onRemoveParticipation}
+                        />
+                    )}
                     <PastRunsNote editions={r.editions} currentEditionId={r.editionId} onOpen={p.onOpenEdition} />
                     <section className="space-y-3">
                         <h2 className="text-sm font-bold text-neutral-800">Parcours officiel</h2>
