@@ -1,5 +1,6 @@
 import { Head, router } from '@inertiajs/react';
-import { useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
+import { toast } from 'sonner';
 import { AppLayout } from '@/layouts/AppLayout';
 import type { RaceDetail } from '@/features/trailfinder/domain/types';
 import { MakeObjectiveDialog } from '@/features/trailfinder/views/MakeObjectiveDialog';
@@ -28,6 +29,22 @@ export default function RaceShow({ race, today }: Props) {
     const [goalTime, setGoalTime] = useState('');
     const [startDate, setStartDate] = useState(() => new Date(new Date(today).getTime() + DAY).toISOString().slice(0, 10));
     const [saving, setSaving] = useState(false);
+    const [uploading, setUploading] = useState(false);
+    const gpxInput = useRef<HTMLInputElement>(null);
+
+    const sendTrack = (file: File) => {
+        setUploading(true);
+        router.post(
+            `/races/${race.raceId}/${race.date}/tracks`,
+            { event: eventId, gpx: file },
+            {
+                forceFormData: true,
+                preserveScroll: true,
+                onError: (errors) => toast.error(errors.gpx ?? errors.event ?? "Le tracé n'a pas pu être ajouté."),
+                onFinish: () => setUploading(false),
+            },
+        );
+    };
 
     const event = race.events.find((e) => e.id === eventId) ?? null;
     const weeks = Math.max(1, Math.round((new Date(race.date).getTime() - new Date(startDate).getTime()) / (7 * DAY)));
@@ -66,6 +83,26 @@ export default function RaceShow({ race, today }: Props) {
                 onTarget={() => setObjectiveOpen(true)}
                 onOpenProgram={() => race.programId && router.visit(`/program/${race.programId}`)}
                 onOpenEdition={(editionId) => router.visit(`/races/${editionId}`)}
+                onAddTrack={
+                    race.canEdit
+                        ? (id) => {
+                              setEventId(id);
+                              gpxInput.current?.click();
+                          }
+                        : undefined
+                }
+                addingTrack={uploading}
+            />
+            <input
+                ref={gpxInput}
+                type="file"
+                accept=".gpx,application/gpx+xml,application/xml,text/xml"
+                className="hidden"
+                onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    e.target.value = '';
+                    if (file) sendTrack(file);
+                }}
             />
             <MakeObjectiveDialog
                 open={objectiveOpen}

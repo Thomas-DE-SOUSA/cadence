@@ -41,6 +41,8 @@ final class DataTourismeListingParser
         [$postcode, $city] = array_pad(explode('#', $row['Code_postal_et_commune'] ?? '', 2), 2, '');
         [$official, $registration] = self::links($row['Contacts_du_POI'] ?? '');
         $kind = RaceText::kindOf($name);
+        $distances = RaceText::distances($text);
+        $gains = RaceText::elevationGains($text, $distances);
 
         return new RecordListingInput(
             source: self::SOURCE,
@@ -55,8 +57,8 @@ final class DataTourismeListingParser
             registrationUrl: $registration,
             registrationStatus: 'UNKNOWN',
             events: array_map(
-                static fn (int $m): RaceEventInput => new RaceEventInput('', $m, null, $kind, null, null),
-                RaceText::distances($text),
+                static fn (int $m): RaceEventInput => new RaceEventInput('', $m, $gains[$m] ?? null, $kind, null, null),
+                $distances,
             ),
         );
     }

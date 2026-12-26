@@ -75,6 +75,7 @@ describe('Feature: The nightly race sync', function (): void {
         Http::fake([
             DataTourismeSource::DATASET_API => Http::response(['resources' => []]),
             KlikegoSource::SEARCH.'*' => fn () => Http::response($page('klikego-search.html')),
+            'https://www.klikego.com/inscription/*' => fn () => Http::response($page('klikego-event.html')),
             ProtimingSource::BASE.'/events?type=running&page=1' => fn () => Http::response($page('protiming-list.html')),
             ProtimingSource::BASE.'/events?*' => fn () => Http::response(''),
             ProtimingSource::BASE.'/events/*' => fn () => Http::response($page('protiming-event.html')),
@@ -95,6 +96,9 @@ describe('Feature: The nightly race sync', function (): void {
         expect($edition['registration_status'])->toBe('OPEN')
             ->and($edition['registration_url'])->toBe('https://www.protiming.fr/events/8688-la-course-des-resolutions')
             ->and($edition['events'][0])->toMatchArray(['distance_meters' => 10000, 'price_cents' => 2000]);
+        // Klikego event pages are read for the D+; its /documents/ (GPX) never is.
+        Http::assertSent(fn ($request) => str_starts_with($request->url(), 'https://www.klikego.com/inscription/'));
+        Http::assertNotSent(fn ($request) => str_contains($request->url(), 'klikego.com/documents'));
     });
 
     it('is scheduled every night, and checks every minute for a sync asked from the app', function (): void {

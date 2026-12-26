@@ -149,3 +149,14 @@ Maquettes (2026-12-26) : **format téléphone d'abord** (iPhone 15), codes mobil
 - Pages Inertia `pages/Races/{Search,Show,Sources}.tsx` (containers) sur les vues Storybook ; `AppLayout fullBleed` pour ces écrans.
 - Barre du bas à 5 onglets : Accueil · Programme (Programmes/Allures) · Courses · Progrès (Progression/Forme) · Coach.
 - Masqué tant que non fait : Corriger, J'y ai participé, Ajouter par lien, activer/désactiver une source, ajouter une région.
+
+### Tranche 5 — D+ et tracés GPX (2026-12-27)
+
+- **D+ automatique** (`RaceText::elevationGains`) : lu dans le texte des sources — noms d'épreuves Protiming (« 25km (550D+) »),
+  description de la page d'inscription Klikego (lue pour chaque course, 1 s entre deux pages), description DATAtourisme.
+  Règle : un D+ appartient à la dernière distance d'épreuve citée avant lui (ou à l'épreuve unique) ; ≤ 150 m/km, sinon ignoré.
+- **Klikego `/documents/` (les GPX) est interdit par robots.txt** → jamais téléchargé. Protiming ne publie pas de GPX.
+- **Tracé ajouté à la main** : `POST /races/{raceId}/{date}/tracks` (multipart `event` = distance en m, `gpx`), admins du catalogue.
+  `RaceTrack` (table `race_tracks`, une trace par épreuve, remplacée si renvoyée), jamais touché par la synchro.
+  Points `<trkpt>` ou `<rtept>` ; sans altitudes → altimétrie IGN (`data.geopf.fr/altimetrie`, RGE ALTI) sur ≤ 400 points.
+  D+ calculé avec un seuil anti-bruit de 3 m ; profil allégé à ≤ 400 points. Le D+ du GPX remplace celui des sources à l'affichage.

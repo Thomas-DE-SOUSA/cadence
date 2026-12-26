@@ -6,6 +6,7 @@ namespace Cadence\RaceCatalog\Infrastructure\Http\Controller;
 
 use Cadence\RaceCatalog\Application\UseCase\SearchRaces\RaceResult;
 use Cadence\RaceCatalog\Application\UseCase\SearchRaces\SearchRacesUseCase;
+use Cadence\RaceCatalog\Domain\Port\RaceTrackRepository;
 use Cadence\RaceCatalog\Infrastructure\Http\Request\SearchRacesRequest;
 use Cadence\RaceCatalog\Infrastructure\Provider\TrainingRaceTargets;
 use Cadence\RaceCatalog\Infrastructure\Read\RaceView;
@@ -20,6 +21,7 @@ final class SearchRacesController
     public function __construct(
         private readonly SearchRacesUseCase $search,
         private readonly TrainingRaceTargets $targets,
+        private readonly RaceTrackRepository $tracks,
         private readonly TenantContext $tenant,
         private readonly Clock $clock,
     ) {
@@ -28,9 +30,9 @@ final class SearchRacesController
     public function __invoke(SearchRacesRequest $request): Response
     {
         $targets = $this->targets->forTenant($this->tenant->current());
-        $races = $request->hasOrigin()
-            ? array_map(static fn (RaceResult $r): array => RaceView::summary($r, $targets), $this->search->execute($request->toInput()))
-            : [];
+        $results = $request->hasOrigin() ? $this->search->execute($request->toInput()) : [];
+        $tracks = $this->tracks->summaries(array_values(array_unique(array_map(static fn (RaceResult $r): string => $r->raceId, $results))));
+        $races = array_map(static fn (RaceResult $r): array => RaceView::summary($r, $targets, $tracks), $results);
 
         return Inertia::render('Races/Search', [
             'criteria' => $request->criteria(),

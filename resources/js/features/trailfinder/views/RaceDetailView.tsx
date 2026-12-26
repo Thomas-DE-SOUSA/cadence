@@ -1,4 +1,4 @@
-import { ArrowLeft, CalendarDays, CalendarRange, ExternalLink, Flag, MapPin, Pencil, Target, Ticket } from 'lucide-react';
+import { ArrowLeft, CalendarDays, CalendarRange, ExternalLink, FileUp, Flag, MapPin, Pencil, Target, Ticket } from 'lucide-react';
 import { RaceKindBadge, RegistrationBadge, TargetedBadge } from '../components/Badges';
 import { PastRunsNote } from '../components/PastRunsNote';
 import { ElevationProfile } from '../components/ElevationProfile';
@@ -7,7 +7,7 @@ import { RaceEventPicker } from '../components/RaceEventPicker';
 import { SourcesList } from '../components/SourcesList';
 import { PlaceMap } from '../components/PlaceMap';
 import { TrackMap } from '../components/TrackMap';
-import { formatCountdown, formatRaceDate } from '../domain/format';
+import { formatCountdown, formatKm, formatRaceDate } from '../domain/format';
 import type { RaceDetail } from '../domain/types';
 
 export interface RaceDetailViewProps {
@@ -22,6 +22,10 @@ export interface RaceDetailViewProps {
     onParticipate?: (editionId: string) => void;
     onCorrect?: () => void;
     onOpenEdition?: (editionId: string) => void;
+    /** "Ajouter le tracé GPX" of the selected event — absent when the athlete cannot edit the catalogue. */
+    onAddTrack?: (eventId: string) => void;
+    /** A GPX is being sent. */
+    addingTrack?: boolean;
 }
 
 const FLOAT = 'absolute top-3 z-10 flex h-10 w-10 items-center justify-center rounded-full bg-white text-neutral-800 shadow-md';
@@ -160,6 +164,23 @@ export function RaceDetailView(p: RaceDetailViewProps) {
                             <>
                                 <RaceEventPicker events={r.events} selected={event} onSelect={p.onSelectEvent} />
                                 {event.hasTrack && <ElevationProfile track={event.track} height={120} />}
+                                {event.hasTrack &&
+                                    event.trackDistanceMeters &&
+                                    Math.abs(event.trackDistanceMeters - event.distanceMeters) > event.distanceMeters * 0.1 && (
+                                        <p className="text-xs text-amber-700">
+                                            Le GPX fait {formatKm(event.trackDistanceMeters)} pour une épreuve annoncée à {formatKm(event.distanceMeters)}.
+                                        </p>
+                                    )}
+                                {p.onAddTrack && (
+                                    <button
+                                        onClick={() => p.onAddTrack?.(event.id)}
+                                        disabled={p.addingTrack}
+                                        className="flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-dashed border-neutral-300 text-sm font-semibold text-neutral-600 disabled:opacity-60"
+                                    >
+                                        <FileUp size={16} />
+                                        {p.addingTrack ? 'Envoi du tracé…' : event.hasTrack ? 'Remplacer le tracé GPX' : 'Ajouter le tracé GPX'}
+                                    </button>
+                                )}
                             </>
                         ) : (
                             <p className="rounded-xl bg-neutral-50 px-3 py-2.5 text-sm text-neutral-500">

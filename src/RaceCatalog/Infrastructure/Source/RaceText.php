@@ -76,6 +76,96 @@ final class RaceText
         return self::distinct(array_filter($found, static fn (int $m): bool => $m >= self::MIN_EVENT_METERS && $m <= self::MAX_EVENT_METERS));
     }
 
+    /** Steepest plausible average for a race: 150 m of climbing per km. */
+    private const MAX_GAIN_PER_KM = 150;
+
+    /** "800 m de D+", "550D+", "100m D+ environ", "640 m de dénivelé positif". */
+    private const GAIN_AFTER = '/(\d{1,2}[ .]\d{3}|\d{1,4})\s*(?:m|mètres|metres)?\s*(?:de\s+)?(?:D\+|d[ée]nivel[ée]e?s?(?:\s+positif)?)/iu';
+
+    /** "D+ 1 250 m", "D+ : 640 m", "dénivelé positif de 320 m". */
+    private const GAIN_BEFORE = '/(?:D\+|d[ée]nivel[ée]e?\s+positif)\s*(?::|=|de)?\s*(\d{1,2}[ .]\d{3}|\d{1,4})\s*(?:m|mètres|metres)\b/iu';
+
+    /**
+     * The D+ of each event, read from a free-text description: a D+ belongs to
+     * the last event distance mentioned before it (or to the only event).
+     *
+     * @param list<int> $distances the events' distances in metres
+     *
+     * @return array<int, int> distance → D+ in metres, for the events whose D+ was found
+     */
+    public static function elevationGains(string $text, array $distances): array
+    {
+        $text = (string) preg_replace('/\s+/u', ' ', str_replace("\u{00A0}", ' ', $text));
+        $marks = [];
+        if (preg_match_all('/(\d{1,3}(?:[.,]\d{1,3})?)\s?km\b/iu', $text, $km, PREG_OFFSET_CAPTURE) > 0) {
+            foreach ($km[1] as [$value, $at]) {
+                // Other distances (a hike, "boucles de 5 km"…) are kept too: a D+ after them is not an event's.
+                $marks[] = ['at' => $at, 'event' => self::eventNear((int) round((float) str_replace(',', '.', $value) * 1000), $distances)];
+            }
+        }
+
+        $gains = [];
+        foreach ([self::GAIN_AFTER, self::GAIN_BEFORE] as $pattern) {
+            if (preg_match_all($pattern, $text, $m, PREG_OFFSET_CAPTURE) > 0) {
+                foreach ($m[1] as [$value, $at]) {
+                    $gains[$at] = (int) preg_replace('/\D/', '', $value);
+                }
+            }
+        }
+        ksort($gains);
+
+        $found = [];
+        foreach ($gains as $at => $gain) {
+            $event = self::ownerOf($at, $marks, $distances, $found);
+            if ($event === null || $gain < 10 || $gain > $event / 1000 * self::MAX_GAIN_PER_KM) {
+                continue;
+            }
+            $found[$event] = $gain;
+        }
+
+        return $found;
+    }
+
+    /**
+     * The event a D+ at $at belongs to: the last distance mentioned before it, or
+     * the one before that when the last is already served ("12 km (2 boucles de
+     * 6 km) … 200 m D+"); the only event when no distance comes before.
+     *
+     * @param list<array{at: int, event: ?int}> $marks
+     * @param list<int>                         $distances
+     * @param array<int, int>                   $found
+     */
+    private static function ownerOf(int $at, array $marks, array $distances, array $found): ?int
+    {
+        $before = array_values(array_filter($marks, static fn (array $mark): bool => $mark['at'] < $at));
+        if ($before === []) {
+            return count($distances) === 1 && ! isset($found[$distances[0]]) ? $distances[0] : null;
+        }
+        $last = $before[count($before) - 1]['event'];
+        if ($last === null) {
+            return null;
+        }
+        foreach (array_reverse(array_slice($before, -2)) as $mark) {
+            if ($mark['event'] !== null && ! isset($found[$mark['event']])) {
+                return $mark['event'];
+            }
+        }
+
+        return null;
+    }
+
+    /** @param list<int> $distances */
+    private static function eventNear(int $meters, array $distances): ?int
+    {
+        foreach ($distances as $d) {
+            if (abs($d - $meters) <= $d * 0.03) {
+                return $d;
+            }
+        }
+
+        return null;
+    }
+
     /** "29000" → "29", "20000" → "2A", "97400" → "974". */
     public static function departmentOfPostcode(string $postcode): ?string
     {

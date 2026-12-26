@@ -14,8 +14,9 @@ use Illuminate\Http\Client\Factory as Http;
 
 /**
  * Klikego — registration platform, strong in Brittany. One search request per
- * zone returns every upcoming running event there (robots.txt allows /v8/ and
- * /inscription/; only the public listing is read).
+ * zone returns every upcoming running event there; each event page is then read
+ * for the D+ of its events (robots.txt allows /v8/ and /inscription/; its
+ * /documents/ — where the GPX files are — is disallowed and never fetched).
  */
 final class KlikegoSource implements RaceSource
 {
@@ -23,7 +24,9 @@ final class KlikegoSource implements RaceSource
 
     public const SEARCH = 'https://www.klikego.com/v8/evenements/search.jsp';
 
-    public function __construct(private readonly Http $http, private readonly Geocoder $geocoder)
+    private const USER_AGENT = 'Cadence-Trailfinder/1.0 (personal race catalogue)';
+
+    public function __construct(private readonly Http $http, private readonly Geocoder $geocoder, private readonly int $pauseMs = 1000)
     {
     }
 
@@ -35,7 +38,7 @@ final class KlikegoSource implements RaceSource
     public function listings(array $zones): iterable
     {
         foreach ($zones as $zone) {
-            $html = $this->http->withUserAgent('Cadence-Trailfinder/1.0 (personal race catalogue)')->timeout(60)
+            $html = $this->http->withUserAgent(self::USER_AGENT)->timeout(60)
                 ->get(self::SEARCH, ['sport' => 'running', 'geo' => implode(';', SyncZones::departments($zone)).';'])
                 ->throw()->body();
 
@@ -48,6 +51,7 @@ final class KlikegoSource implements RaceSource
                     continue;
                 }
                 $kind = RaceText::kindOf($race['name']);
+                $gains = $race['distances'] === [] ? [] : RaceText::elevationGains($this->description($race['url']), $race['distances']);
 
                 yield new RecordListingInput(
                     source: self::KEY,
@@ -61,9 +65,20 @@ final class KlikegoSource implements RaceSource
                     officialUrl: null,
                     registrationUrl: $race['url'],
                     registrationStatus: 'UNKNOWN',
-                    events: array_map(static fn (int $m): RaceEventInput => new RaceEventInput('', $m, null, $kind, null, null), $race['distances']),
+                    events: array_map(static fn (int $m): RaceEventInput => new RaceEventInput('', $m, $gains[$m] ?? null, $kind, null, null), $race['distances']),
                 );
             }
+        }
+    }
+
+    /** The organiser's text on the event page; empty when the page cannot be read (the race is still listed). */
+    private function description(string $url): string
+    {
+        usleep($this->pauseMs * 1000);
+        try {
+            return KlikegoEventParser::description($this->http->withUserAgent(self::USER_AGENT)->timeout(30)->get($url)->throw()->body());
+        } catch (\Throwable) {
+            return '';
         }
     }
 }

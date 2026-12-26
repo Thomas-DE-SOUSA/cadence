@@ -8,6 +8,7 @@ use Cadence\RaceCatalog\Application\Port\RaceSource;
 use Cadence\RaceCatalog\Application\Port\SyncRequests;
 use Cadence\RaceCatalog\Domain\Model\SyncRun;
 use Cadence\RaceCatalog\Domain\Port\RaceRepository;
+use Cadence\RaceCatalog\Domain\Port\RaceTrackRepository;
 use Cadence\RaceCatalog\Domain\Port\SyncRunRepository;
 use Cadence\RaceCatalog\Infrastructure\Read\RaceView;
 use Cadence\RaceCatalog\Infrastructure\Source\SyncZones;
@@ -41,6 +42,7 @@ final class ShowSourcesController
     public function __construct(
         private readonly SyncRunRepository $runs,
         private readonly RaceRepository $races,
+        private readonly RaceTrackRepository $tracks,
         private readonly SyncRequests $requests,
         private readonly Clock $clock,
         private readonly Application $app,
@@ -88,7 +90,7 @@ final class ShowSourcesController
                 'state' => $this->state($r, $now),
             ], $runs),
             'zones' => array_map(static fn (string $z): string => self::ZONE_NAMES[$z] ?? strtoupper($z), array_filter($zones, static fn (string $z): bool => SyncZones::departments($z) !== [])),
-            'stats' => [...$this->races->stats($now->format('Y-m-d')), 'withTrack' => 0],
+            'stats' => [...$this->races->stats($now->format('Y-m-d')), 'withTrack' => $this->tracks->racesWithTrack()],
             'nextRunLabel' => 'Cette nuit, '.str_replace(':', ' h ', (string) config('cadence.trailfinder.sync_at')),
             'syncing' => $this->requests->isPending() || $running !== [],
             'canSync' => self::isAdmin($request),

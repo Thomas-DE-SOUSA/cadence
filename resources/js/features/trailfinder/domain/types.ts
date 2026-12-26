@@ -72,6 +72,8 @@ export interface EditionSummary {
 
 export interface RaceEventDetail extends RaceEventSummary {
     track: TrackPoint[];
+    /** Length of the attached GPX, when there is one (may differ from the announced distance). */
+    trackDistanceMeters?: number | null;
     startTime: string | null; // "09:30"
 }
 
@@ -97,6 +99,8 @@ export interface RaceDetail {
     sources: SourceRef[];
     /** Fields corrected by hand — the nightly sync never overwrites them. */
     lockedFields: string[];
+    /** The athlete may edit the shared catalogue (add a GPX…). */
+    canEdit?: boolean;
 }
 
 /** Search criteria. The origin is an address typed by the athlete. */

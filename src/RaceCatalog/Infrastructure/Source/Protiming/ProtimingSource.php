@@ -74,6 +74,7 @@ final class ProtimingSource implements RaceSource
         }
         $events = ProtimingEventParser::events($this->get($row['path']));
         $kind = strcasecmp($row['type'], 'Trail') === 0 ? 'TRAIL' : RaceText::kindOf($row['name']);
+        $gains = RaceText::elevationGains(implode(' · ', array_column($events, 'name')), array_column($events, 'distanceMeters'));
 
         return new RecordListingInput(
             source: self::KEY,
@@ -87,7 +88,7 @@ final class ProtimingSource implements RaceSource
             officialUrl: null,
             registrationUrl: self::BASE.$row['path'],
             registrationStatus: self::status($row['status'], $events),
-            events: array_map(static fn (array $e): RaceEventInput => new RaceEventInput($e['name'], $e['distanceMeters'], null, $kind, null, $e['priceCents']), $events),
+            events: array_map(static fn (array $e): RaceEventInput => new RaceEventInput($e['name'], $e['distanceMeters'], $gains[$e['distanceMeters']] ?? null, $kind, null, $e['priceCents']), $events),
         );
     }
 
