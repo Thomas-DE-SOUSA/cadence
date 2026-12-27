@@ -91,3 +91,19 @@ describe('Feature: Attaching the GPX of an event', function (): void {
         'empty' => [fn () => new AttachTrackInput(TRACKED_RACE, '2027-02-21', 28000, northLine(1)), RaceCatalogErrorCode::TRACK_EMPTY],
     ]);
 });
+
+describe('Feature: Removing a track', function (): void {
+    it('removes the track of that event only, and says when there is none', function (): void {
+        $tracks = new Tests\Support\Fakes\InMemoryRaceTrackRepository();
+        $points = [['lat' => 47.5, 'lon' => -2.4, 'ele' => 1.0], ['lat' => 47.51, 'lon' => -2.4, 'ele' => 5.0]];
+        $tracks->save(Cadence\RaceCatalog\Domain\Model\RaceTrack::attach('t-14', 'race-1', '2027-02-21', 14000, $points, new DateTimeImmutable()));
+        $tracks->save(Cadence\RaceCatalog\Domain\Model\RaceTrack::attach('t-28', 'race-1', '2027-02-21', 28000, $points, new DateTimeImmutable()));
+        $remove = new Cadence\RaceCatalog\Application\UseCase\RemoveTrack\RemoveTrackUseCase($tracks);
+
+        $remove->execute('race-1', '2027-02-21', 28000);
+
+        expect(array_map(static fn ($t) => $t->id, $tracks->ofEdition('race-1', '2027-02-21')))->toBe(['t-14'])
+            ->and(fn () => $remove->execute('race-1', '2027-02-21', 28000))
+            ->toThrow(fn (Cadence\RaceCatalog\Domain\Exception\TrackRejected $e) => expect($e->code())->toBe('RACE_CATALOG_TRACK_NOT_FOUND'));
+    });
+});

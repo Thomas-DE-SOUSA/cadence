@@ -25,9 +25,6 @@ final class RaceView
 
     private const SOURCE_NAMES = ['DATATOURISME' => 'DATAtourisme', 'KLIKEGO' => 'Klikego', 'PROTIMING' => 'Protiming', 'LINK' => 'Lien ajouté'];
 
-    /** Two distances within this ratio are the same event (a track follows its event when a source rounds it). */
-    private const SAME_EVENT_TOLERANCE = 0.03;
-
     /**
      * @param array<string, string>                                                                                         $targets "name|date" → program id
      * @param list<array{race_id: string, edition_date: string, event_distance_meters: int, elevation_gain_meters: ?int}> $tracks  tracks of the listed races
@@ -171,7 +168,7 @@ final class RaceView
     private static function trackOf(int $meters, array $tracks): ?array
     {
         foreach ($tracks as $t) {
-            if (abs($t['event_distance_meters'] - $meters) <= $meters * self::SAME_EVENT_TOLERANCE) {
+            if (abs($t['event_distance_meters'] - $meters) <= $meters * RaceTrack::SAME_EVENT_TOLERANCE) {
                 return $t;
             }
         }

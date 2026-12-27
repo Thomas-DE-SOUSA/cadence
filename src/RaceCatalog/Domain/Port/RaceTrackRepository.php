@@ -11,6 +11,8 @@ interface RaceTrackRepository
     /** Saves the track, replacing the one already attached to the same event. */
     public function save(RaceTrack $track): void;
 
+    public function remove(string $trackId): void;
+
     /** @return list<RaceTrack> the tracks of one edition */
     public function ofEdition(string $raceId, string $editionDate): array;
 

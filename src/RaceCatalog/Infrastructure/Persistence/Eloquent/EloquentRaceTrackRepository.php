@@ -19,6 +19,11 @@ final class EloquentRaceTrackRepository implements RaceTrackRepository
         );
     }
 
+    public function remove(string $trackId): void
+    {
+        RaceTrackModel::query()->whereKey($trackId)->delete();
+    }
+
     public function ofEdition(string $raceId, string $editionDate): array
     {
         return array_values(RaceTrackModel::query()->where('race_id', $raceId)->where('edition_date', $editionDate)->get()

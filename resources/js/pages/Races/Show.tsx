@@ -4,6 +4,7 @@ import { toast } from 'sonner';
 import { AppLayout } from '@/layouts/AppLayout';
 import type { RaceDetail } from '@/features/trailfinder/domain/types';
 import { correctionPayload, correctionValuesOf, withCorrection } from '@/features/trailfinder/domain/correction';
+import { useConfirm } from '@/components/ConfirmDialog';
 import { CorrectRaceDialog } from '@/features/trailfinder/views/CorrectRaceDialog';
 import { MakeObjectiveDialog } from '@/features/trailfinder/views/MakeObjectiveDialog';
 import { ParticipationDialog } from '@/features/trailfinder/views/ParticipationDialog';
@@ -38,6 +39,17 @@ export default function RaceShow({ race, today }: Props) {
     const [participationOpen, setParticipationOpen] = useState(false);
     const [runId, setRunId] = useState<string | null>(null);
     const [sendingRun, setSendingRun] = useState(false);
+
+    const { confirm, node: confirmNode } = useConfirm();
+    const removeTrack = async (id: string) => {
+        const ev = race.events.find((e) => e.id === id);
+        const ok = await confirm({
+            title: 'Supprimer le tracé ?',
+            message: `Le GPX de l'épreuve ${ev?.name ?? ''} sera retiré de la fiche. Le D+ reviendra à celui des sources.`,
+            confirmLabel: 'Supprimer',
+        });
+        if (ok) router.delete(`/races/${race.raceId}/${race.date}/tracks/${id}`, { preserveScroll: true });
+    };
 
     const [correcting, setCorrecting] = useState(false);
     const [correction, setCorrection] = useState(() => correctionValuesOf(race));
@@ -129,6 +141,7 @@ export default function RaceShow({ race, today }: Props) {
                         : undefined
                 }
                 addingTrack={uploading}
+                onRemoveTrack={race.canEdit ? removeTrack : undefined}
                 onParticipate={() => {
                     setRunId(race.candidates?.[0]?.activityId ?? null);
                     setParticipationOpen(true);
@@ -143,6 +156,7 @@ export default function RaceShow({ race, today }: Props) {
                 }
                 onRemoveParticipation={() => router.delete(`/races/${race.raceId}/${race.date}/participation`, { preserveScroll: true })}
             />
+            {confirmNode}
             <CorrectRaceDialog
                 open={correcting}
                 values={correction}

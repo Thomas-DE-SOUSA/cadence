@@ -1,4 +1,4 @@
-import { ArrowLeft, CalendarDays, CalendarRange, ExternalLink, FileUp, Flag, MapPin, Pencil, Target, Ticket } from 'lucide-react';
+import { ArrowLeft, CalendarDays, CalendarRange, ExternalLink, FileUp, Flag, MapPin, Pencil, Target, Ticket, Trash2 } from 'lucide-react';
 import { RaceKindBadge, RegistrationBadge, TargetedBadge } from '../components/Badges';
 import { PastRunsNote } from '../components/PastRunsNote';
 import { ElevationProfile } from '../components/ElevationProfile';
@@ -26,6 +26,8 @@ export interface RaceDetailViewProps {
     onAddTrack?: (eventId: string) => void;
     /** A GPX is being sent. */
     addingTrack?: boolean;
+    /** Catalogue admin: removes the official track of an event. */
+    onRemoveTrack?: (eventId: string) => void;
     /** "retirer" my run from this edition. */
     onRemoveParticipation?: () => void;
 }
@@ -186,6 +188,14 @@ export function RaceDetailView(p: RaceDetailViewProps) {
                                     >
                                         <FileUp size={16} />
                                         {p.addingTrack ? 'Envoi du tracé…' : event.hasTrack ? 'Remplacer le tracé GPX' : 'Ajouter le tracé GPX'}
+                                    </button>
+                                )}
+                                {p.onRemoveTrack && event.hasTrack && (
+                                    <button
+                                        onClick={() => p.onRemoveTrack?.(event.id)}
+                                        className="mx-auto flex items-center gap-1.5 px-2 py-1 text-xs font-medium text-neutral-500 hover:text-rose-600"
+                                    >
+                                        <Trash2 size={13} /> Supprimer le tracé
                                     </button>
                                 )}
                             </>

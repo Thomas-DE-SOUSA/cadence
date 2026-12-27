@@ -37,6 +37,14 @@ final class RaceTrack
         return new self($id, $raceId, $editionDate, $eventDistanceMeters, $profile['distanceMeters'], $profile['elevationGainMeters'], $profile['points'], $now);
     }
 
+    /** Two distances within this ratio are the same event: a source may round it after the track was attached. */
+    public const SAME_EVENT_TOLERANCE = 0.03;
+
+    public function isFor(int $eventDistanceMeters): bool
+    {
+        return abs($this->eventDistanceMeters - $eventDistanceMeters) <= $eventDistanceMeters * self::SAME_EVENT_TOLERANCE;
+    }
+
     /** @return RaceTrackSnapshot */
     public function toSnapshot(): array
     {

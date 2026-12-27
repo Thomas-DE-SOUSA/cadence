@@ -183,3 +183,8 @@ Maquettes (2026-12-26) : **format téléphone d'abord** (iPhone 15), codes mobil
 - Catalogue admins only. "Ajouter une course" on the search screen: paste a race page, "Analyser", check the draft, "Ajouter" (or "Fusionner" when the race is already in the catalogue).
 - `POST /races/link/analyse` → `AnalyseRacePageUseCase`: `RacePageReader` (`HttpRacePageReader`: robots.txt checked first with our user agent, refused hosts FFA/Finishers/Kikourou/Mile Republic, plain text + JSON-LD, 40k chars max, JavaScript-only pages rejected) → `RaceExtractor` (`AnthropicRaceExtractor`, Claude Haiku, strict JSON schema, facts from the page only) → geocoding → duplicate via `RaceMatcher`. Nothing saved; the draft is kept in the session.
 - `POST /races/link` records the draft as a listing of source `LINK` (external id = the URL; shown as "Lien ajouté" in the race's sources), so it merges like any source and later syncs fill the blanks.
+
+## Tranche 9 — Supprimer un tracé (2026-12-27)
+
+- `DELETE /races/{raceId}/{date}/tracks/{event}` (catalogue admins only): removes the official GPX of one event, found within `RaceTrack::SAME_EVENT_TOLERANCE` (3%) of its distance, so a track still goes once a source has rounded the event. The event's D+ goes back to the sources'.
+- Race page: "Supprimer le tracé" under the GPX button, with a confirmation.

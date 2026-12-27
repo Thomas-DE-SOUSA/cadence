@@ -10,6 +10,7 @@ use Cadence\RaceCatalog\Infrastructure\Geo\GpxRoute;
 use Cadence\Shared\Clock\Clock;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\Support\Fakes\FixedClock;
@@ -78,5 +79,36 @@ describe('Feature: Adding the course GPX of an event', function (): void {
         expect(GpxRoute::points(courseGpx(2, [12.5])))->toBe([['lat' => 47.55, 'lon' => -2.48, 'ele' => 12.5], ['lat' => 47.551, 'lon' => -2.48, 'ele' => 12.5]])
             ->and(GpxRoute::points(courseGpx(3, tag: 'rtept')))->toHaveCount(3)
             ->and(GpxRoute::points("<gpx><trk><trkseg><trkpt lon='2.1' lat='48.2'/></trkseg></trk></gpx>"))->toBe([['lat' => 48.2, 'lon' => 2.1, 'ele' => null]]);
+    });
+});
+
+describe('Feature: Removing the course GPX of an event', function (): void {
+    it('takes the course off the race page; the D+ goes back to the sources\'', function (): void {
+        ($this->upload)(courseGpx(12, [10, 30, 50, 70, 60, 50, 80, 100, 120, 110, 130, 150]));
+        ($this->upload)(courseGpx(4, [10, 20, 30, 40]), 14000);
+
+        $this->delete("/races/{$this->raceId}/2027-02-21/tracks/28000")->assertRedirect()->assertSessionHas('status', 'Tracé supprimé.');
+
+        $this->get("/races/{$this->raceId}/2027-02-21")->assertInertia(fn (Assert $p) => $p
+            ->where('race.events.1.hasTrack', false)
+            ->where('race.events.1.elevationGainMeters', 640)
+            ->where('race.events.0.hasTrack', true));
+        $this->delete("/races/{$this->raceId}/2027-02-21/tracks/28000")->assertNotFound();
+    });
+
+    it('finds the track of an event a source has rounded since', function (): void {
+        ($this->upload)(courseGpx(4, [10, 20, 30, 40]));
+        DB::table('race_tracks')->update(['event_distance_meters' => 28400]);
+
+        $this->delete("/races/{$this->raceId}/2027-02-21/tracks/28000")->assertRedirect();
+        expect(DB::table('race_tracks')->count())->toBe(0);
+    });
+
+    it('is for the catalogue admins only', function (): void {
+        ($this->upload)(courseGpx(4, [10, 20, 30, 40]));
+        config(['cadence.trailfinder.admins' => []]);
+
+        $this->delete("/races/{$this->raceId}/2027-02-21/tracks/28000")->assertForbidden();
+        expect(DB::table('race_tracks')->count())->toBe(1);
     });
 });

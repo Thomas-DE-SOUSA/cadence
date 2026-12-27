@@ -33,6 +33,7 @@ use Cadence\RaceCatalog\Infrastructure\Http\Controller\SuggestPlacesController;
 use Cadence\RaceCatalog\Infrastructure\Http\Controller\ShowSourcesController;
 use Cadence\RaceCatalog\Infrastructure\Http\Controller\ShowRaceController;
 use Cadence\RaceCatalog\Infrastructure\Http\Controller\SearchRacesController;
+use Cadence\RaceCatalog\Infrastructure\Http\Controller\RemoveTrackController;
 use Cadence\RaceCatalog\Infrastructure\Http\Controller\RequestSyncController;
 use Cadence\RaceCatalog\Infrastructure\Persistence\Eloquent\EloquentRaceRepository;
 use Cadence\RaceCatalog\Infrastructure\Persistence\Eloquent\EloquentSyncRunRepository;
@@ -100,6 +101,7 @@ final class RaceCatalogServiceProvider extends ServiceProvider
             Route::post('/{raceId}/{date}/participation', [RecordParticipationController::class, 'store'])->where('date', '\\d{4}-\\d{2}-\\d{2}')->name('races.participation.store');
             Route::delete('/{raceId}/{date}/participation', [RecordParticipationController::class, 'destroy'])->where('date', '\\d{4}-\\d{2}-\\d{2}')->name('races.participation.destroy');
             Route::post('/{raceId}/{date}/tracks', AttachTrackController::class)->where('date', '\\d{4}-\\d{2}-\\d{2}')->name('races.tracks.attach');
+            Route::delete('/{raceId}/{date}/tracks/{event}', RemoveTrackController::class)->where(['date' => '\d{4}-\d{2}-\d{2}', 'event' => '\d+'])->name('races.tracks.remove');
             Route::patch('/{raceId}/{date}', CorrectRaceController::class)->where('date', '\\d{4}-\\d{2}-\\d{2}')->name('races.correct');
             Route::get('/{raceId}/{date}', ShowRaceController::class)->where('date', '\\d{4}-\\d{2}-\\d{2}')->name('races.show');
         });
