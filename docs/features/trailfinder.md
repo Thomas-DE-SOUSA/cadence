@@ -256,3 +256,9 @@ Maquettes (2026-12-26) : **format téléphone d'abord** (iPhone 15), codes mobil
 
 - `SourceHealth` (pure): from a source's last passes — FAILING when the last passes failed, no pass ever succeeded, none succeeded for 36 h, or the last pass read 0 listings while it usually reads some; WARNING when it reads less than half its usual median (≥ 10), rejects over 20 %, or never ran.
 - `SyncHealthView` feeds the sources screen (`health`, `problems` per source + a red banner), a "Synchro :" strip on the search screen for catalogue admins (`syncTroubles`), and `races:sync`'s output (`Health … FAILING: …`, in the scheduler log).
+
+## Tranche 22 — Courses de préparation (2026-12-28)
+
+- `PrepRaces` (pure): goal ≤ 12 km → 5 km up to the goal, 8 to 2 weeks before; ≤ 25 km → 35-75 %, 8-3 weeks; ≤ 45 km → 40-70 %, 10-4 weeks; beyond → 30-60 %, 12-4 weeks. Same terrain (road vs trail/ultra), within 80 km, the event closest to the middle of the range, 6 at most.
+- `GET /races/prep?date&meters&trail&lat&lon` (JSON). Program page, Profil tab: "Courses de préparation", around the last place searched in "Courses" (localStorage); goal distance = catalogued event, else the race-time objective.
+- Duplicates (V1 rule "± 1 day, < 2 km, close names") measured in prod: one likely pair out of 420 editions; a looser name rule would also merge Meudon/Clamart → kept the current rule (same name or contained, < 15 km).

@@ -34,6 +34,7 @@ import { SessionDetail } from '@/features/coach/SessionDetail';
 import { CoachThread } from '@/features/coach/CoachThread';
 import { CourseReadingView, type CourseReading } from '@/features/training/CourseReadingView';
 import { RacePicker } from '@/features/training/RacePicker';
+import { PrepRaces } from '@/features/training/PrepRaces';
 import { type GainWeek, WeeklyGainView } from '@/features/training/WeeklyGainView';
 import { useCountUp } from '@/lib/useCountUp';
 import { formatDate, formatDuration, formatKilometers, formatPace } from '@/features/activity/domain/format';
@@ -205,10 +206,10 @@ const SECTION_TABS = [
 ];
 
 export default function ProgramDetail({ program, available, cycles, roadmap, canGenerate, activeCycleId, athlete, course, gainWeeks, currentWeek }: Props) {
+    // Tune-up races: the goal distance is the catalogued event's, else the race-time objective's.
+    const prepMeters = course?.distanceMeters ?? athlete?.target?.distanceMeters ?? null;
     const ai = useForm({ start_date: '', weeks: 3, ressenti: '' });
-    const [collapsed, setCollapsed] = useState<Set<string>>(
-        () => new Set(cycles.filter((c) => c.status === 'completed').map((c) => c.id)),
-    );
+    const [collapsed, setCollapsed] = useState<Set<string>>(() => new Set(cycles.filter((c) => c.status === 'completed').map((c) => c.id)));
     const [selectedRun, setSelectedRun] = useState<string | null>(null);
     const [openDay, setOpenDay] = useState<{ cycleId: string; date: string } | null>(null);
     const [aiOpen, setAiOpen] = useState(false);
@@ -242,7 +243,10 @@ export default function ProgramDetail({ program, available, cycles, roadmap, can
     }, []);
 
     const openSession = openDay
-        ? cycles.find((c) => c.id === openDay.cycleId)?.weeks.flatMap((w) => w.sessions).find((s) => s.date === openDay.date) ?? null
+        ? (cycles
+              .find((c) => c.id === openDay.cycleId)
+              ?.weeks.flatMap((w) => w.sessions)
+              .find((s) => s.date === openDay.date) ?? null)
         : null;
 
     function toggleCycle(id: string) {
@@ -287,8 +291,7 @@ export default function ProgramDetail({ program, available, cycles, roadmap, can
 
     function submitRegenerate(e: FormEvent) {
         e.preventDefault();
-        if (activeCycleId)
-            ai.post(`/program/${program.id}/cycles/${activeCycleId}/regenerate`, { preserveScroll: true, onSuccess: () => setAiOpen(false) });
+        if (activeCycleId) ai.post(`/program/${program.id}/cycles/${activeCycleId}/regenerate`, { preserveScroll: true, onSuccess: () => setAiOpen(false) });
     }
 
     const achieved = program.objectives.filter((o) => o.achieved).length;
@@ -302,10 +305,7 @@ export default function ProgramDetail({ program, available, cycles, roadmap, can
     return (
         <>
             <Head title={program.name} />
-            <Link
-                href="/program"
-                className="mb-4 inline-flex items-center gap-1 text-sm text-neutral-500 transition-colors hover:text-neutral-900"
-            >
+            <Link href="/program" className="mb-4 inline-flex items-center gap-1 text-sm text-neutral-500 transition-colors hover:text-neutral-900">
                 <ArrowLeft size={16} /> Programmes
             </Link>
 
@@ -340,11 +340,48 @@ export default function ProgramDetail({ program, available, cycles, roadmap, can
                     )}
                 </div>
                 <StatRow className={`mt-4 ${athlete ? 'grid-cols-5' : 'grid-cols-4'} divide-x divide-neutral-100`}>
-                    <KitStat value={program.activities.length} label={<><Activity size={11} className="text-sky-500" /> Courses</>} />
-                    <KitStat value={formatKilometers(totalMeters)} label={<><Route size={11} className="text-emerald-500" /> Km</>} />
-                    <KitStat value={cycles.length} label={<><Layers size={11} className="text-brand-500" /> Cycles</>} />
-                    <KitStat value={`${achieved}/${program.objectives.length}`} label={<><Target size={11} className="text-violet-500" /> Objectifs</>} />
-                    {athlete && <KitStat value={<CountUp value={athlete.vdot} />} label={<><Gauge size={11} className="text-brand-500" /> VDOT</>} />}
+                    <KitStat
+                        value={program.activities.length}
+                        label={
+                            <>
+                                <Activity size={11} className="text-sky-500" /> Courses
+                            </>
+                        }
+                    />
+                    <KitStat
+                        value={formatKilometers(totalMeters)}
+                        label={
+                            <>
+                                <Route size={11} className="text-emerald-500" /> Km
+                            </>
+                        }
+                    />
+                    <KitStat
+                        value={cycles.length}
+                        label={
+                            <>
+                                <Layers size={11} className="text-brand-500" /> Cycles
+                            </>
+                        }
+                    />
+                    <KitStat
+                        value={`${achieved}/${program.objectives.length}`}
+                        label={
+                            <>
+                                <Target size={11} className="text-violet-500" /> Objectifs
+                            </>
+                        }
+                    />
+                    {athlete && (
+                        <KitStat
+                            value={<CountUp value={athlete.vdot} />}
+                            label={
+                                <>
+                                    <Gauge size={11} className="text-brand-500" /> VDOT
+                                </>
+                            }
+                        />
+                    )}
                 </StatRow>
             </div>
 
@@ -355,9 +392,7 @@ export default function ProgramDetail({ program, available, cycles, roadmap, can
                         key={t.key}
                         onClick={() => setSection(t.key)}
                         className={`-mb-px flex flex-1 items-center justify-center gap-1.5 border-b-2 px-3 pb-2.5 pt-1 text-sm font-semibold transition-colors ${
-                            section === t.key
-                                ? 'border-brand-500 text-brand-600'
-                                : 'border-transparent text-neutral-400 hover:text-neutral-700'
+                            section === t.key ? 'border-brand-500 text-brand-600' : 'border-transparent text-neutral-400 hover:text-neutral-700'
                         }`}
                     >
                         <t.icon size={16} /> {t.label}
@@ -386,6 +421,9 @@ export default function ProgramDetail({ program, available, cycles, roadmap, can
                             </button>
                         </Section>
                     )}
+                    {prepMeters !== null && program.targetRaceDate !== null && program.targetRaceDate > new Date().toISOString().slice(0, 10) && (
+                        <PrepRaces date={program.targetRaceDate} meters={prepMeters} trail={course?.trail ?? false} />
+                    )}
                     {athlete && (
                         <Section title="Profil coureur (estimé)" icon={Gauge}>
                             <div className="flex items-end justify-between">
@@ -394,15 +432,12 @@ export default function ProgramDetail({ program, available, cycles, roadmap, can
                                         <CountUp value={athlete.vdot} />
                                     </p>
                                     <p className="mt-1.5 text-xs text-neutral-400">
-                                        VDOT · d'après {formatKilometers(athlete.reference.distanceMeters)} km en{' '}
-                                        {formatDuration(athlete.reference.seconds)}
+                                        VDOT · d'après {formatKilometers(athlete.reference.distanceMeters)} km en {formatDuration(athlete.reference.seconds)}
                                     </p>
                                 </div>
                                 {athlete.target && (
                                     <div className="text-right">
-                                        <p className="text-sm font-semibold tabular-nums text-neutral-700">
-                                            objectif {athlete.target.vdot.toFixed(0)}
-                                        </p>
+                                        <p className="text-sm font-semibold tabular-nums text-neutral-700">objectif {athlete.target.vdot.toFixed(0)}</p>
                                         <p className="text-xs text-neutral-400">
                                             écart{' '}
                                             <span className={athlete.target.vdot > athlete.vdot ? 'text-orange-600' : 'text-emerald-600'}>
@@ -418,22 +453,17 @@ export default function ProgramDetail({ program, available, cycles, roadmap, can
                                     <div key={zone.key} className="flex items-baseline justify-between gap-2 text-sm">
                                         <span className="text-neutral-700">{zone.label}</span>
                                         <span className="flex-1 border-b border-dashed border-neutral-200" />
-                                        <span className="tabular-nums font-medium text-neutral-900">
-                                            {formatPace(athlete.paces[zone.key])}
-                                        </span>
+                                        <span className="tabular-nums font-medium text-neutral-900">{formatPace(athlete.paces[zone.key])}</span>
                                     </div>
                                 ))}
                             </div>
                             <p className="mt-4 text-xs text-neutral-400">
-                                {athlete.recentRunCount} sortie{athlete.recentRunCount > 1 ? 's' : ''} récentes ·{' '}
-                                {formatKilometers(athlete.recentVolumeMeters)} km · plus longue{' '}
-                                {formatKilometers(athlete.longestRunMeters)} km
+                                {athlete.recentRunCount} sortie{athlete.recentRunCount > 1 ? 's' : ''} récentes · {formatKilometers(athlete.recentVolumeMeters)}{' '}
+                                km · plus longue {formatKilometers(athlete.longestRunMeters)} km
                             </p>
                         </Section>
                     )}
-                    {!athlete && (
-                        <p className="text-sm text-neutral-400">Profil indisponible — enregistre quelques sorties pour l'estimer.</p>
-                    )}
+                    {!athlete && <p className="text-sm text-neutral-400">Profil indisponible — enregistre quelques sorties pour l'estimer.</p>}
                 </div>
             )}
 
@@ -479,16 +509,9 @@ export default function ProgramDetail({ program, available, cycles, roadmap, can
                             {roadmap.map((phase) => {
                                 const badge = ROADMAP_BADGE[phase.status];
                                 return (
-                                    <div
-                                        key={phase.index}
-                                        className={`rounded-xl p-3 ${
-                                            phase.status === 'active' ? 'bg-brand-50' : 'bg-neutral-50'
-                                        }`}
-                                    >
+                                    <div key={phase.index} className={`rounded-xl p-3 ${phase.status === 'active' ? 'bg-brand-50' : 'bg-neutral-50'}`}>
                                         <div className="mb-1.5 flex items-center justify-between">
-                                            <span className="text-[11px] font-semibold uppercase tracking-wide text-neutral-400">
-                                                Cycle {phase.index + 1}
-                                            </span>
+                                            <span className="text-[11px] font-semibold uppercase tracking-wide text-neutral-400">Cycle {phase.index + 1}</span>
                                             {phase.status === 'done' ? (
                                                 <CheckCircle2 size={14} className="text-emerald-500" />
                                             ) : phase.status === 'locked' ? (
@@ -513,8 +536,7 @@ export default function ProgramDetail({ program, available, cycles, roadmap, can
                     {cycles.length === 0 ? (
                         <Section title="Plan d'entraînement" icon={Layers}>
                             <p className="text-sm text-neutral-500">
-                                Aucun cycle pour l'instant. Générez un premier cycle avec l'IA, ou créez un programme depuis un plan
-                                tout fait.
+                                Aucun cycle pour l'instant. Générez un premier cycle avec l'IA, ou créez un programme depuis un plan tout fait.
                             </p>
                         </Section>
                     ) : (
@@ -524,11 +546,7 @@ export default function ProgramDetail({ program, available, cycles, roadmap, can
                             return (
                                 <div
                                     key={cycle.id}
-                                    className={
-                                        isDone
-                                            ? 'rounded-2xl bg-emerald-50/60 p-4'
-                                            : 'border-b border-neutral-100 pb-5 last:border-b-0 last:pb-0'
-                                    }
+                                    className={isDone ? 'rounded-2xl bg-emerald-50/60 p-4' : 'border-b border-neutral-100 pb-5 last:border-b-0 last:pb-0'}
                                 >
                                     <button
                                         onClick={() => toggleCycle(cycle.id)}
@@ -558,118 +576,114 @@ export default function ProgramDetail({ program, available, cycles, roadmap, can
                                             {cycle.weeks.map((week) => {
                                                 const complete = week.total > 0 && week.done >= week.total;
                                                 return (
-                                                <div key={week.label}>
-                                                    <div className="mb-2 flex items-center justify-between gap-2">
-                                                        <p className="text-xs font-semibold uppercase tracking-wide text-neutral-400">
-                                                            {week.label}
-                                                        </p>
-                                                        <span
-                                                            className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold tabular-nums ${
-                                                                complete ? 'bg-emerald-50 text-emerald-600' : 'bg-neutral-100 text-neutral-500'
-                                                            }`}
-                                                        >
-                                                            {complete && <CheckCircle2 size={12} />}
-                                                            {week.done}/{week.total} séance{week.total > 1 ? 's' : ''}
-                                                        </span>
-                                                    </div>
-                                                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">
-                                                        {week.sessions
-                                                            .filter((s) => s.type !== 'REST' || s.suggestedDate)
-                                                            .map((s, i) => {
-                                                            const style = sessionStyle(s.type);
-                                                            const StyleIcon = style.icon;
-                                                            const placing = selectedRun !== null && !s.actual;
-                                                            const ran = s.actual !== null;
-                                                            const rest = s.type === 'REST';
-                                                            const done = ran || rest;
-                                                            return (
-                                                                <div
-                                                                    key={s.date}
-                                                                    onDragOver={(e) => e.preventDefault()}
-                                                                    onDrop={(e) => onDropDay(e, cycle.id, s.date)}
-                                                                    onClick={() =>
-                                                                        selectedRun
-                                                                            ? assignDay(cycle.id, s.date, selectedRun)
-                                                                            : setOpenDay({ cycleId: cycle.id, date: s.date })
-                                                                    }
-                                                                    className={`flex cursor-pointer flex-col rounded-xl border p-3 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md hover:shadow-neutral-200/70 ${
-                                                                        placing
-                                                                            ? 'border-dashed border-brand-400 bg-brand-50/50'
-                                                                            : done
-                                                                              ? 'border-emerald-300 bg-emerald-50/40 ring-1 ring-emerald-200/70'
-                                                                              : `border-neutral-200 bg-white ${style.border}`
-                                                                    }`}
-                                                                >
-                                                                    <div className="mb-1.5 flex items-center justify-between">
-                                                                        <span className="flex items-center gap-1 text-xs font-semibold text-neutral-500">
-                                                                            {s.suggestedDate ? weekdayLabel(s.suggestedDate) : `Séance ${i + 1}`}
-                                                                            {ran ? (
-                                                                                <CheckCircle2 size={13} className="text-emerald-500" />
-                                                                            ) : rest ? (
-                                                                                <Moon size={12} className="text-emerald-500" />
-                                                                            ) : null}
-                                                                        </span>
-                                                                        <span
-                                                                            className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-semibold ${
-                                                                                done ? 'border-emerald-200 bg-emerald-50 text-emerald-600' : style.badge
+                                                    <div key={week.label}>
+                                                        <div className="mb-2 flex items-center justify-between gap-2">
+                                                            <p className="text-xs font-semibold uppercase tracking-wide text-neutral-400">{week.label}</p>
+                                                            <span
+                                                                className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold tabular-nums ${
+                                                                    complete ? 'bg-emerald-50 text-emerald-600' : 'bg-neutral-100 text-neutral-500'
+                                                                }`}
+                                                            >
+                                                                {complete && <CheckCircle2 size={12} />}
+                                                                {week.done}/{week.total} séance{week.total > 1 ? 's' : ''}
+                                                            </span>
+                                                        </div>
+                                                        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">
+                                                            {week.sessions
+                                                                .filter((s) => s.type !== 'REST' || s.suggestedDate)
+                                                                .map((s, i) => {
+                                                                    const style = sessionStyle(s.type);
+                                                                    const StyleIcon = style.icon;
+                                                                    const placing = selectedRun !== null && !s.actual;
+                                                                    const ran = s.actual !== null;
+                                                                    const rest = s.type === 'REST';
+                                                                    const done = ran || rest;
+                                                                    return (
+                                                                        <div
+                                                                            key={s.date}
+                                                                            onDragOver={(e) => e.preventDefault()}
+                                                                            onDrop={(e) => onDropDay(e, cycle.id, s.date)}
+                                                                            onClick={() =>
+                                                                                selectedRun
+                                                                                    ? assignDay(cycle.id, s.date, selectedRun)
+                                                                                    : setOpenDay({ cycleId: cycle.id, date: s.date })
+                                                                            }
+                                                                            className={`flex cursor-pointer flex-col rounded-xl border p-3 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md hover:shadow-neutral-200/70 ${
+                                                                                placing
+                                                                                    ? 'border-dashed border-brand-400 bg-brand-50/50'
+                                                                                    : done
+                                                                                      ? 'border-emerald-300 bg-emerald-50/40 ring-1 ring-emerald-200/70'
+                                                                                      : `border-neutral-200 bg-white ${style.border}`
                                                                             }`}
                                                                         >
-                                                                            <StyleIcon size={11} />
-                                                                            {style.label}
-                                                                        </span>
-                                                                    </div>
-                                                                    <p className="text-sm font-semibold text-neutral-900">{s.title}</p>
-                                                                    <p className="mt-0.5 text-xs leading-relaxed text-neutral-500">
-                                                                        {s.description}
-                                                                    </p>
-                                                                    <div className="mt-auto pt-2">
-                                                                        {(s.targetDistanceMeters || s.targetPaceSecondsPerKm) && (
-                                                                            <p className="text-xs tabular-nums text-neutral-400">
-                                                                                Cible :{' '}
-                                                                                {s.targetDistanceMeters
-                                                                                    ? `${formatKilometers(s.targetDistanceMeters)} km`
-                                                                                    : ''}
-                                                                                {s.targetDistanceMeters && s.targetPaceSecondsPerKm ? ' · ' : ''}
-                                                                                {s.targetPaceSecondsPerKm ? formatPace(s.targetPaceSecondsPerKm) : ''}
-                                                                            </p>
-                                                                        )}
-                                                                        {s.actual ? (
-                                                                            <div className="mt-2 flex items-center justify-between rounded-md border border-emerald-200 bg-emerald-50 px-2 py-1.5">
-                                                                                <Link
-                                                                                    href={`/activities/${s.actual.id}`}
-                                                                                    onClick={(e) => e.stopPropagation()}
-                                                                                    className="flex items-center gap-1.5 text-xs tabular-nums text-emerald-700 hover:text-emerald-800"
+                                                                            <div className="mb-1.5 flex items-center justify-between">
+                                                                                <span className="flex items-center gap-1 text-xs font-semibold text-neutral-500">
+                                                                                    {s.suggestedDate ? weekdayLabel(s.suggestedDate) : `Séance ${i + 1}`}
+                                                                                    {ran ? (
+                                                                                        <CheckCircle2 size={13} className="text-emerald-500" />
+                                                                                    ) : rest ? (
+                                                                                        <Moon size={12} className="text-emerald-500" />
+                                                                                    ) : null}
+                                                                                </span>
+                                                                                <span
+                                                                                    className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-semibold ${
+                                                                                        done ? 'border-emerald-200 bg-emerald-50 text-emerald-600' : style.badge
+                                                                                    }`}
                                                                                 >
-                                                                                    <CheckCircle2 size={13} />
-                                                                                    {formatKilometers(s.actual.distanceMeters)} km ·{' '}
-                                                                                    {formatPace(s.actual.averagePaceSecondsPerKm)}
-                                                                                </Link>
-                                                                                {s.manual && (
-                                                                                    <button
-                                                                                        onClick={(e) => {
-                                                                                            e.stopPropagation();
-                                                                                            assignDay(cycle.id, s.date, null);
-                                                                                        }}
-                                                                                        className="cursor-pointer text-neutral-400 hover:text-red-500"
-                                                                                        aria-label="Détacher la sortie"
-                                                                                    >
-                                                                                        <X size={13} />
-                                                                                    </button>
+                                                                                    <StyleIcon size={11} />
+                                                                                    {style.label}
+                                                                                </span>
+                                                                            </div>
+                                                                            <p className="text-sm font-semibold text-neutral-900">{s.title}</p>
+                                                                            <p className="mt-0.5 text-xs leading-relaxed text-neutral-500">{s.description}</p>
+                                                                            <div className="mt-auto pt-2">
+                                                                                {(s.targetDistanceMeters || s.targetPaceSecondsPerKm) && (
+                                                                                    <p className="text-xs tabular-nums text-neutral-400">
+                                                                                        Cible :{' '}
+                                                                                        {s.targetDistanceMeters
+                                                                                            ? `${formatKilometers(s.targetDistanceMeters)} km`
+                                                                                            : ''}
+                                                                                        {s.targetDistanceMeters && s.targetPaceSecondsPerKm ? ' · ' : ''}
+                                                                                        {s.targetPaceSecondsPerKm ? formatPace(s.targetPaceSecondsPerKm) : ''}
+                                                                                    </p>
+                                                                                )}
+                                                                                {s.actual ? (
+                                                                                    <div className="mt-2 flex items-center justify-between rounded-md border border-emerald-200 bg-emerald-50 px-2 py-1.5">
+                                                                                        <Link
+                                                                                            href={`/activities/${s.actual.id}`}
+                                                                                            onClick={(e) => e.stopPropagation()}
+                                                                                            className="flex items-center gap-1.5 text-xs tabular-nums text-emerald-700 hover:text-emerald-800"
+                                                                                        >
+                                                                                            <CheckCircle2 size={13} />
+                                                                                            {formatKilometers(s.actual.distanceMeters)} km ·{' '}
+                                                                                            {formatPace(s.actual.averagePaceSecondsPerKm)}
+                                                                                        </Link>
+                                                                                        {s.manual && (
+                                                                                            <button
+                                                                                                onClick={(e) => {
+                                                                                                    e.stopPropagation();
+                                                                                                    assignDay(cycle.id, s.date, null);
+                                                                                                }}
+                                                                                                className="cursor-pointer text-neutral-400 hover:text-red-500"
+                                                                                                aria-label="Détacher la sortie"
+                                                                                            >
+                                                                                                <X size={13} />
+                                                                                            </button>
+                                                                                        )}
+                                                                                    </div>
+                                                                                ) : (
+                                                                                    placing && (
+                                                                                        <p className="mt-2 text-[11px] italic text-brand-500">
+                                                                                            Placer la sortie ici
+                                                                                        </p>
+                                                                                    )
                                                                                 )}
                                                                             </div>
-                                                                        ) : (
-                                                                            placing && (
-                                                                                <p className="mt-2 text-[11px] italic text-brand-500">
-                                                                                    Placer la sortie ici
-                                                                                </p>
-                                                                            )
-                                                                        )}
-                                                                    </div>
-                                                                </div>
-                                                            );
-                                                        })}
+                                                                        </div>
+                                                                    );
+                                                                })}
+                                                        </div>
                                                     </div>
-                                                </div>
                                                 );
                                             })}
 
@@ -738,7 +752,13 @@ export default function ProgramDetail({ program, available, cycles, roadmap, can
                                         />
                                         <button
                                             type="button"
-                                            onClick={() => rescheduleSession(openDay.cycleId, openSession.date, moveDate || (openSession.suggestedDate ?? openSession.date))}
+                                            onClick={() =>
+                                                rescheduleSession(
+                                                    openDay.cycleId,
+                                                    openSession.date,
+                                                    moveDate || (openSession.suggestedDate ?? openSession.date),
+                                                )
+                                            }
                                             disabled={!moveDate || moveDate === (openSession.suggestedDate ?? openSession.date)}
                                             className="shrink-0 rounded-lg bg-brand-500 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-brand-600 disabled:opacity-40"
                                         >
@@ -751,9 +771,7 @@ export default function ProgramDetail({ program, available, cycles, roadmap, can
                                 </div>
                                 <SessionDetail session={openSession} paces={athlete?.paces ?? null} />
                             </div>
-                            <div
-                                className={`min-h-0 flex-col bg-neutral-50 p-5 md:flex ${mobileTab === 'coach' ? 'flex' : 'hidden'}`}
-                            >
+                            <div className={`min-h-0 flex-col bg-neutral-50 p-5 md:flex ${mobileTab === 'coach' ? 'flex' : 'hidden'}`}>
                                 <CoachThread
                                     key={`${openDay.cycleId}-${openDay.date}`}
                                     programId={program.id}
@@ -775,9 +793,7 @@ export default function ProgramDetail({ program, available, cycles, roadmap, can
             >
                 {aiAction === 'generate' ? (
                     <>
-                        <p className="mb-4 text-sm text-neutral-500">
-                            L'IA adapte le prochain cycle du plan à tes performances, tes allures et ton ressenti.
-                        </p>
+                        <p className="mb-4 text-sm text-neutral-500">L'IA adapte le prochain cycle du plan à tes performances, tes allures et ton ressenti.</p>
                         {aiError && <p className="mb-3 text-xs text-red-600">{aiError}</p>}
                         <form onSubmit={submitGenerate} className="space-y-3">
                             <label className="block">
@@ -811,8 +827,8 @@ export default function ProgramDetail({ program, available, cycles, roadmap, can
                 ) : (
                     <>
                         <p className="mb-4 text-sm text-neutral-500">
-                            L'IA réécrit le cycle courant à partir de tes sorties récentes, tes allures et ton ressenti (les sorties
-                            déjà placées sont conservées).
+                            L'IA réécrit le cycle courant à partir de tes sorties récentes, tes allures et ton ressenti (les sorties déjà placées sont
+                            conservées).
                         </p>
                         {aiError && <p className="mb-3 text-xs text-red-600">{aiError}</p>}
                         <form onSubmit={submitRegenerate} className="space-y-3">
