@@ -1,5 +1,5 @@
 import { Stat, StatRow } from '@/components/ui/Stat';
-import { formatKm } from '../domain/format';
+import { formatKm, gainMissingMatters } from '../domain/format';
 import type { RaceEventDetail } from '../domain/types';
 
 /** Events of the edition as chips (scroll sideways), then the chosen one's key figures. */
@@ -23,7 +23,11 @@ export function RaceEventPicker({ events, selected, onSelect }: { events: RaceEv
             </div>
             <StatRow className="mt-2 grid-cols-4">
                 <Stat value={formatKm(selected.distanceMeters).replace(' km', '')} label="km" />
-                <Stat value={selected.elevationGainMeters !== null ? selected.elevationGainMeters.toLocaleString('fr-FR') : '—'} label="m D+" />
+                {selected.elevationGainMeters === null && !gainMissingMatters(selected.kind) ? (
+                    <Stat value="Route" label="terrain" />
+                ) : (
+                    <Stat value={selected.elevationGainMeters !== null ? selected.elevationGainMeters.toLocaleString('fr-FR') : '—'} label="m D+" />
+                )}
                 <Stat value={selected.startTime ?? '—'} label="départ" />
                 <Stat value={selected.priceEuros !== null ? `${selected.priceEuros} €` : '—'} label="prix" />
             </StatRow>

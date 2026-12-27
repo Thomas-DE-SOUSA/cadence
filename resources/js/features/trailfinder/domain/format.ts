@@ -35,6 +35,20 @@ export function formatGain(meters: number | null): string {
     return meters === null ? '— D+' : `${meters.toLocaleString('fr-FR')} m D+`;
 }
 
+/**
+ * A road race rarely publishes its D+, and a missing figure there is no gap to fill:
+ * only a trail (or cross, ultra) without D+ shows the "—".
+ */
+export function gainMissingMatters(kind: string): boolean {
+    return kind !== 'ROAD';
+}
+
+/** "10 km", "21 km · 650 m D+", or "21 km · — D+" for a trail whose D+ is unknown. */
+export function eventFigures(e: { distanceMeters: number; elevationGainMeters: number | null; kind: string }): string {
+    if (e.elevationGainMeters === null && !gainMissingMatters(e.kind)) return formatKm(e.distanceMeters);
+    return `${formatKm(e.distanceMeters)} · ${formatGain(e.elevationGainMeters)}`;
+}
+
 /** "12 km" away from the origin; "< 1 km" when very close. */
 export function formatAway(meters: number): string {
     return meters < 1000 ? '< 1 km' : `${Math.round(meters / 1000)} km`;

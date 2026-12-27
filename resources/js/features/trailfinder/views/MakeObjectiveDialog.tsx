@@ -1,7 +1,7 @@
 import { CalendarRange, Sparkles, Target } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { BottomSheet } from '@/components/ui/BottomSheet';
-import { formatGain, formatKm, formatRaceDate } from '../domain/format';
+import { eventFigures, formatRaceDate } from '../domain/format';
 import type { RaceEventSummary } from '../domain/types';
 
 export interface MakeObjectiveDialogProps {
@@ -60,9 +60,7 @@ export function MakeObjectiveDialog(p: MakeObjectiveDialogProps) {
                                 className={`flex items-center justify-between rounded-lg border px-3 py-2 text-sm transition-colors ${e.id === p.eventId ? 'border-brand-400 bg-brand-50/60 ring-1 ring-brand-200' : 'border-neutral-200 hover:bg-neutral-50'}`}
                             >
                                 <span className="font-medium">{e.name}</span>
-                                <span className="text-xs text-neutral-500">
-                                    {formatKm(e.distanceMeters)} · {formatGain(e.elevationGainMeters)}
-                                </span>
+                                <span className="text-xs text-neutral-500">{eventFigures(e)}</span>
                             </button>
                         ))}
                     </div>

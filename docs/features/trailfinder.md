@@ -240,3 +240,7 @@ Maquettes (2026-12-26) : **format téléphone d'abord** (iPhone 15), codes mobil
 ## Tranche 18 — Chercher sur Tracedetrail (2026-12-28)
 
 - "Tracé depuis un lien" sheet: "Chercher « Race » sur Tracedetrail" opens a DuckDuckGo search limited to tracedetrail.fr (their own search is a map with no linkable address). Cadence fetches nothing itself.
+
+## Tranche 19 — Pas de « D+ inconnu » sur route (2026-12-28)
+
+- A road event without D+ shows "Route" (race page) or just its distance (objective and add-by-link sheets); only trail, cross and ultra events show the "—" of a missing D+ (`gainMissingMatters`, `eventFigures`).

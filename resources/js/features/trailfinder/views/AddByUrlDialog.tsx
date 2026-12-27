@@ -1,7 +1,7 @@
 import { CircleAlert, Link2, LoaderCircle, Sparkles } from 'lucide-react';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { RaceKindBadge } from '../components/Badges';
-import { formatGain, formatKm, formatRaceDate } from '../domain/format';
+import { eventFigures, formatRaceDate } from '../domain/format';
 import type { ExtractedRace } from '../domain/types';
 
 export interface AddByUrlDialogProps {
@@ -90,9 +90,7 @@ export function AddByUrlDialog(p: AddByUrlDialogProps) {
                                 <li key={e.id} className="flex items-center gap-2 py-1.5">
                                     <RaceKindBadge kind={e.kind} />
                                     <span className="flex-1 font-medium">{e.name}</span>
-                                    <span className="text-xs text-neutral-500">
-                                        {formatKm(e.distanceMeters)} · {formatGain(e.elevationGainMeters)}
-                                    </span>
+                                    <span className="text-xs text-neutral-500">{eventFigures(e)}</span>
                                 </li>
                             ))}
                         </ul>
