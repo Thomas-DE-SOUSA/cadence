@@ -19,6 +19,7 @@ import { PastRunsNote } from '../components/PastRunsNote';
 import { ElevationProfile } from '../components/ElevationProfile';
 import { MyRunPanel } from '../components/MyRunPanel';
 import { RaceEventPicker } from '../components/RaceEventPicker';
+import { type RaceWeatherInfo, RaceWeatherBlock } from '../components/RaceWeatherBlock';
 import { SourcesList } from '../components/SourcesList';
 import { PlaceMap } from '../components/PlaceMap';
 import { TrackMap } from '../components/TrackMap';
@@ -26,6 +27,8 @@ import { formatCountdown, formatKm, formatRaceDate } from '../domain/format';
 import type { RaceDetail } from '../domain/types';
 
 export interface RaceDetailViewProps {
+    /** Race-day weather, loaded after the page. */
+    weather?: RaceWeatherInfo | null;
     race: RaceDetail;
     today: string;
     selectedEventId: string;
@@ -256,6 +259,7 @@ export function RaceDetailView(p: RaceDetailViewProps) {
                             </p>
                         )}
                     </section>
+                    {!r.isPast && <RaceWeatherBlock weather={p.weather} />}
                     <SourcesList sources={r.sources} lockedFields={r.lockedFields} />
                 </div>
             </div>

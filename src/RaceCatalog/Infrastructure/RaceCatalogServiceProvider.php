@@ -68,6 +68,7 @@ final class RaceCatalogServiceProvider extends ServiceProvider
         $this->app->bind(RaceTrackRepository::class, EloquentRaceTrackRepository::class);
         $this->app->bind(ElevationLookup::class, GeoplateformeElevation::class);
         $this->app->bind(ParticipationRepository::class, EloquentParticipationRepository::class);
+        $this->app->bind(\Cadence\RaceCatalog\Domain\Port\WeatherSource::class, \Cadence\RaceCatalog\Infrastructure\Weather\OpenMeteoWeather::class);
         $this->app->bind(\Cadence\RaceCatalog\Domain\Port\RaceFollowRepository::class, \Cadence\RaceCatalog\Infrastructure\Persistence\Eloquent\EloquentRaceFollowRepository::class);
         $this->app->bind(\Cadence\RaceCatalog\Domain\Port\RaceAlertRepository::class, \Cadence\RaceCatalog\Infrastructure\Persistence\Eloquent\EloquentRaceAlertRepository::class);
         $this->app->bind(AthleteRuns::class, ActivityAthleteRuns::class);
@@ -115,6 +116,7 @@ final class RaceCatalogServiceProvider extends ServiceProvider
             Route::post('/link', [AddRaceByLinkController::class, 'store'])->name('races.link.store');
             Route::post('/{raceId}/{date}/participation', [RecordParticipationController::class, 'store'])->where('date', '\\d{4}-\\d{2}-\\d{2}')->name('races.participation.store');
             Route::delete('/{raceId}/{date}/participation', [RecordParticipationController::class, 'destroy'])->where('date', '\\d{4}-\\d{2}-\\d{2}')->name('races.participation.destroy');
+            Route::get('/{raceId}/{date}/weather', \Cadence\RaceCatalog\Infrastructure\Http\Controller\RaceWeatherController::class)->where('date', '\d{4}-\d{2}-\d{2}')->name('races.weather');
             Route::post('/{raceId}/{date}/follow', [\Cadence\RaceCatalog\Infrastructure\Http\Controller\FollowRaceController::class, 'follow'])->where('date', '\d{4}-\d{2}-\d{2}')->name('races.follow');
             Route::delete('/{raceId}/{date}/follow', [\Cadence\RaceCatalog\Infrastructure\Http\Controller\FollowRaceController::class, 'unfollow'])->where('date', '\d{4}-\d{2}-\d{2}')->name('races.unfollow');
             Route::post('/{raceId}/{date}/tracks', AttachTrackController::class)->where('date', '\\d{4}-\\d{2}-\\d{2}')->name('races.tracks.attach');

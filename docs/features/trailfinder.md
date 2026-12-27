@@ -262,3 +262,9 @@ Maquettes (2026-12-26) : **format téléphone d'abord** (iPhone 15), codes mobil
 - `PrepRaces` (pure): goal ≤ 12 km → 5 km up to the goal, 8 to 2 weeks before; ≤ 25 km → 35-75 %, 8-3 weeks; ≤ 45 km → 40-70 %, 10-4 weeks; beyond → 30-60 %, 12-4 weeks. Same terrain (road vs trail/ultra), within 80 km, the event closest to the middle of the range, 6 at most.
 - `GET /races/prep?date&meters&trail&lat&lon` (JSON). Program page, Profil tab: "Courses de préparation", around the last place searched in "Courses" (localStorage); goal distance = catalogued event, else the race-time objective.
 - Duplicates (V1 rule "± 1 day, < 2 km, close names") measured in prod: one likely pair out of 420 editions; a looser name rule would also merge Meudon/Clamart → kept the current rule (same name or contained, < 15 km).
+
+## Tranche 23 — Météo (2026-12-28)
+
+- Open-Meteo (free, no key, CC BY 4.0, credited). `GET /races/{id}/{date}/weather` (JSON, loaded after the page): forecast when the race is < 15 days away, else the normals at that date (10 past years, ± 3 days: mean max/min, share of days with ≥ 1 mm, mean max wind).
+- `RaceWeather` (pure): normals for the 366 days from one history read, `forecastable`, French advice (heat ≥ 20/25 °C, cold ≤ 3 °C, rain ≥ 50 %, wind ≥ 30 km/h).
+- `OpenMeteoWeather`: history read once per place (0.1°, ~7 s) then normals cached 180 days; forecasts cached 3 h; a failing service hides the block.

@@ -1,5 +1,5 @@
 import { Head, router } from '@inertiajs/react';
-import { useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { toast } from 'sonner';
 import { AppLayout } from '@/layouts/AppLayout';
 import type { RaceDetail } from '@/features/trailfinder/domain/types';
@@ -11,6 +11,7 @@ import { tracedetrailSearchUrl } from '@/features/trailfinder/domain/trackSearch
 import { MakeObjectiveDialog } from '@/features/trailfinder/views/MakeObjectiveDialog';
 import { ParticipationDialog } from '@/features/trailfinder/views/ParticipationDialog';
 import { RaceDetailView } from '@/features/trailfinder/views/RaceDetailView';
+import type { RaceWeatherInfo } from '@/features/trailfinder/components/RaceWeatherBlock';
 
 interface Props {
     race: RaceDetail;
@@ -36,6 +37,18 @@ export default function RaceShow({ race, today }: Props) {
     const [startDate, setStartDate] = useState(() => new Date(new Date(today).getTime() + DAY).toISOString().slice(0, 10));
     const [saving, setSaving] = useState(false);
     const [uploading, setUploading] = useState(false);
+    const [weather, setWeather] = useState<RaceWeatherInfo | null>(null);
+    useEffect(() => {
+        if (race.isPast) return;
+        let live = true;
+        fetch(`/races/${race.raceId}/${race.date}/weather`, { headers: { Accept: 'application/json' } })
+            .then((r) => (r.ok ? r.json() : { weather: null }))
+            .then((d: { weather: RaceWeatherInfo | null }) => live && setWeather(d.weather))
+            .catch(() => undefined);
+        return () => {
+            live = false;
+        };
+    }, [race.raceId, race.date, race.isPast]);
     const gpxInput = useRef<HTMLInputElement>(null);
     const runInput = useRef<HTMLInputElement>(null);
     const [participationOpen, setParticipationOpen] = useState(false);
@@ -143,6 +156,7 @@ export default function RaceShow({ race, today }: Props) {
         <>
             <Head title={race.name} />
             <RaceDetailView
+                weather={weather}
                 race={race}
                 today={today}
                 selectedEventId={eventId}
