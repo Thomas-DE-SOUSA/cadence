@@ -112,3 +112,62 @@ describe('Feature: Removing the course GPX of an event', function (): void {
         expect(DB::table('race_tracks')->count())->toBe(1);
     });
 });
+
+describe('Feature: Adding the course GPX from a link', function (): void {
+    beforeEach(function (): void {
+        $this->gpx = courseGpx(12, [10, 30, 50, 70, 60, 50, 80, 100, 120, 110, 130, 150]);
+    });
+
+    it('fetches the course from a Tracedetrail race page, picks the event\'s, and credits it', function (): void {
+        Http::fake([
+            'https://tracedetrail.fr/robots.txt' => Http::response("User-agent: *\nDisallow: "),
+            'https://tracedetrail.fr/fr/event/trail-de-la-vilaine-2027' => Http::response('<a href="https://tracedetrail.fr/fr/trace/111">14</a><a href="https://tracedetrail.fr/fr/trace/222">28</a><a href="https://tracedetrail.fr/fr/trace/111">again</a>'),
+            'https://tracedetrail.fr/download/getCsv/111/tracedetrail' => Http::response("\u{FEFF}Distance;Altitude\n0;10\n14.2;12"),
+            'https://tracedetrail.fr/download/getCsv/222/tracedetrail' => Http::response("Distance;Altitude\n0;10\n27.6;15"),
+            'https://tracedetrail.fr/download/getFile/tracedetrail' => Http::response($this->gpx),
+        ]);
+
+        $this->post("/races/{$this->raceId}/2027-02-21/tracks/link", ['event' => 28000, 'url' => 'https://tracedetrail.fr/fr/event/trail-de-la-vilaine-2027'])
+            ->assertRedirect()->assertSessionHas('status', 'Tracé ajouté depuis TraceDeTrail : 170 m D+.');
+
+        Http::assertSent(fn ($r): bool => $r->url() === 'https://tracedetrail.fr/download/getFile/tracedetrail' && $r['traceID'] === '222' && $r['format'] === 'gpx');
+        $this->get("/races/{$this->raceId}/2027-02-21")->assertInertia(fn (Assert $p) => $p
+            ->where('race.events.1.hasTrack', true)
+            ->where('race.events.1.trackSource', ['name' => 'TraceDeTrail', 'url' => 'https://tracedetrail.fr/fr/trace/222']));
+    });
+
+    it('says when a Tracedetrail course needs an account, or the page has no course of that length', function (): void {
+        Http::fake([
+            'https://tracedetrail.fr/robots.txt' => Http::response(''),
+            'https://tracedetrail.fr/fr/event/x' => Http::response('<a href="/fr/trace/111">a</a><a href="/fr/trace/333">b</a>'),
+            'https://tracedetrail.fr/download/getCsv/*' => Http::response("Distance;Altitude\n0;1\n5;2"),
+            'https://tracedetrail.fr/download/getFile/tracedetrail' => Http::response(['success' => 0, 'msg' => 'Connectez-vous']),
+        ]);
+
+        $this->post("/races/{$this->raceId}/2027-02-21/tracks/link", ['event' => 28000, 'url' => 'https://tracedetrail.fr/fr/trace/444'])
+            ->assertSessionHasErrors(['url' => 'Ce parcours Tracedetrail n\'est téléchargeable qu\'avec un compte : télécharge le GPX et ajoute-le avec « Ajouter le tracé GPX ».']);
+        $this->post("/races/{$this->raceId}/2027-02-21/tracks/link", ['event' => 28000, 'url' => 'https://tracedetrail.fr/fr/event/x'])
+            ->assertSessionHasErrors('url');
+        expect(DB::table('race_tracks')->count())->toBe(0);
+    });
+
+    it('reads a direct .gpx link only where robots.txt allows it, crediting the site', function (): void {
+        Http::fake([
+            'https://club.example/robots.txt' => Http::response("User-agent: *\nDisallow: /prive/"),
+            'https://club.example/parcours/28km.gpx' => Http::response($this->gpx),
+            'https://club.example/prive/*' => Http::response($this->gpx),
+        ]);
+
+        $this->post("/races/{$this->raceId}/2027-02-21/tracks/link", ['event' => 28000, 'url' => 'https://club.example/prive/28km.gpx'])
+            ->assertSessionHasErrors(['url' => 'Ce site ne permet pas de lire ses pages automatiquement.']);
+        Http::assertNotSent(fn ($r): bool => str_contains($r->url(), '/prive/'));
+
+        $this->post("/races/{$this->raceId}/2027-02-21/tracks/link", ['event' => 28000, 'url' => 'https://club.example/parcours/28km.gpx'])->assertSessionHas('status');
+        expect(DB::table('race_tracks')->value('source_name'))->toBe('club.example');
+    });
+
+    it('is for the catalogue admins only', function (): void {
+        config(['cadence.trailfinder.admins' => []]);
+        $this->post("/races/{$this->raceId}/2027-02-21/tracks/link", ['event' => 28000, 'url' => 'https://tracedetrail.fr/fr/trace/1'])->assertForbidden();
+    });
+});

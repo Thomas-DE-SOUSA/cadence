@@ -23,10 +23,13 @@ use Cadence\RaceCatalog\Infrastructure\Geo\GeoplateformeElevation;
 use Cadence\RaceCatalog\Infrastructure\Geo\GeoplateformeGeocoder;
 use Cadence\RaceCatalog\Application\Port\RaceExtractor;
 use Cadence\RaceCatalog\Application\Port\RacePageReader;
+use Cadence\RaceCatalog\Application\Port\TrackLinkReader;
 use Cadence\RaceCatalog\Infrastructure\Http\Controller\AddRaceByLinkController;
 use Cadence\RaceCatalog\Infrastructure\Http\Controller\AttachTrackController;
+use Cadence\RaceCatalog\Infrastructure\Http\Controller\AttachTrackFromLinkController;
 use Cadence\RaceCatalog\Infrastructure\Link\AnthropicRaceExtractor;
 use Cadence\RaceCatalog\Infrastructure\Link\HttpRacePageReader;
+use Cadence\RaceCatalog\Infrastructure\Link\HttpTrackLinkReader;
 use Cadence\RaceCatalog\Infrastructure\Source\AiElevationGains;
 use Cadence\Shared\Infrastructure\Ai\AnthropicClient;
 use Cadence\RaceCatalog\Infrastructure\Http\Controller\CorrectRaceController;
@@ -67,6 +70,7 @@ final class RaceCatalogServiceProvider extends ServiceProvider
         $this->app->bind(ParticipationRepository::class, EloquentParticipationRepository::class);
         $this->app->bind(AthleteRuns::class, ActivityAthleteRuns::class);
         $this->app->bind(RacePageReader::class, HttpRacePageReader::class);
+        $this->app->bind(TrackLinkReader::class, HttpTrackLinkReader::class);
         $this->app->bind(AiElevationGains::class, fn (Application $app): AiElevationGains => new AiElevationGains(
             new AnthropicClient((string) config('services.anthropic.key', ''), (string) config('services.anthropic.model', 'claude-haiku-4-5')),
             $app->make(\Illuminate\Contracts\Cache\Repository::class),
@@ -75,7 +79,7 @@ final class RaceCatalogServiceProvider extends ServiceProvider
             (string) config('services.anthropic.key', ''),
             (string) config('services.anthropic.model', 'claude-haiku-4-5'),
         )));
-        $this->app->when([ProtimingSource::class, KlikegoSource::class])->needs('$pauseMs')->giveConfig('cadence.trailfinder.pause_ms');
+        $this->app->when([ProtimingSource::class, KlikegoSource::class, HttpTrackLinkReader::class])->needs('$pauseMs')->giveConfig('cadence.trailfinder.pause_ms');
         $this->app->tag(self::SOURCES, 'race-catalog.sources');
         $this->app->bind(SyncCatalogUseCase::class, fn (Application $app): SyncCatalogUseCase => new SyncCatalogUseCase(
             $app->tagged('race-catalog.sources'),
@@ -107,6 +111,7 @@ final class RaceCatalogServiceProvider extends ServiceProvider
             Route::post('/{raceId}/{date}/participation', [RecordParticipationController::class, 'store'])->where('date', '\\d{4}-\\d{2}-\\d{2}')->name('races.participation.store');
             Route::delete('/{raceId}/{date}/participation', [RecordParticipationController::class, 'destroy'])->where('date', '\\d{4}-\\d{2}-\\d{2}')->name('races.participation.destroy');
             Route::post('/{raceId}/{date}/tracks', AttachTrackController::class)->where('date', '\\d{4}-\\d{2}-\\d{2}')->name('races.tracks.attach');
+            Route::post('/{raceId}/{date}/tracks/link', AttachTrackFromLinkController::class)->where('date', '\d{4}-\d{2}-\d{2}')->name('races.tracks.link');
             Route::delete('/{raceId}/{date}/tracks/{event}', RemoveTrackController::class)->where(['date' => '\d{4}-\d{2}-\d{2}', 'event' => '\d+'])->name('races.tracks.remove');
             Route::patch('/{raceId}/{date}', CorrectRaceController::class)->where('date', '\\d{4}-\\d{2}-\\d{2}')->name('races.correct');
             Route::get('/{raceId}/{date}', ShowRaceController::class)->where('date', '\\d{4}-\\d{2}-\\d{2}')->name('races.show');

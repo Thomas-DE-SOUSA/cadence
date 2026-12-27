@@ -12,6 +12,8 @@ final class AttachTrackInput
         public readonly string $editionDate,
         public readonly int $eventDistanceMeters,
         public readonly array $route,
+        public readonly ?string $sourceName = null,
+        public readonly ?string $sourceUrl = null,
     ) {
     }
 }

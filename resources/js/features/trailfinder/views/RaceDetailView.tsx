@@ -1,4 +1,4 @@
-import { ArrowLeft, CalendarDays, CalendarRange, ExternalLink, FileUp, Flag, MapPin, Pencil, Target, Ticket, Trash2 } from 'lucide-react';
+import { ArrowLeft, CalendarDays, CalendarRange, ExternalLink, FileUp, Flag, Link2, MapPin, Pencil, Target, Ticket, Trash2 } from 'lucide-react';
 import { RaceKindBadge, RegistrationBadge, TargetedBadge } from '../components/Badges';
 import { PastRunsNote } from '../components/PastRunsNote';
 import { ElevationProfile } from '../components/ElevationProfile';
@@ -28,6 +28,8 @@ export interface RaceDetailViewProps {
     addingTrack?: boolean;
     /** Catalogue admin: removes the official track of an event. */
     onRemoveTrack?: (eventId: string) => void;
+    /** Catalogue admin: fetches the event's GPX from a link. */
+    onTrackFromLink?: (eventId: string) => void;
     /** "retirer" my run from this edition. */
     onRemoveParticipation?: () => void;
 }
@@ -173,6 +175,18 @@ export function RaceDetailView(p: RaceDetailViewProps) {
                             <>
                                 <RaceEventPicker events={r.events} selected={event} onSelect={p.onSelectEvent} />
                                 {event.hasTrack && <ElevationProfile track={event.track} height={120} />}
+                                {event.hasTrack && event.trackSource && (
+                                    <p className="text-right text-[11px] text-neutral-500">
+                                        Tracé :{' '}
+                                        {event.trackSource.url ? (
+                                            <a href={event.trackSource.url} target="_blank" rel="noreferrer" className="underline">
+                                                {event.trackSource.name}
+                                            </a>
+                                        ) : (
+                                            event.trackSource.name
+                                        )}
+                                    </p>
+                                )}
                                 {event.hasTrack &&
                                     event.trackDistanceMeters &&
                                     Math.abs(event.trackDistanceMeters - event.distanceMeters) > event.distanceMeters * 0.1 && (
@@ -188,6 +202,15 @@ export function RaceDetailView(p: RaceDetailViewProps) {
                                     >
                                         <FileUp size={16} />
                                         {p.addingTrack ? 'Envoi du tracé…' : event.hasTrack ? 'Remplacer le tracé GPX' : 'Ajouter le tracé GPX'}
+                                    </button>
+                                )}
+                                {p.onTrackFromLink && (
+                                    <button
+                                        onClick={() => p.onTrackFromLink?.(event.id)}
+                                        disabled={p.addingTrack}
+                                        className="mx-auto flex items-center gap-1.5 px-2 py-1 text-xs font-medium text-neutral-500 hover:text-neutral-800"
+                                    >
+                                        <Link2 size={13} /> Tracé depuis un lien
                                     </button>
                                 )}
                                 {p.onRemoveTrack && event.hasTrack && (

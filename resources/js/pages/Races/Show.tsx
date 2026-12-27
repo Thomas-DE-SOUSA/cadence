@@ -6,6 +6,7 @@ import type { RaceDetail } from '@/features/trailfinder/domain/types';
 import { correctionPayload, correctionValuesOf, withCorrection } from '@/features/trailfinder/domain/correction';
 import { useConfirm } from '@/components/ConfirmDialog';
 import { CorrectRaceDialog } from '@/features/trailfinder/views/CorrectRaceDialog';
+import { TrackLinkDialog } from '@/features/trailfinder/views/TrackLinkDialog';
 import { MakeObjectiveDialog } from '@/features/trailfinder/views/MakeObjectiveDialog';
 import { ParticipationDialog } from '@/features/trailfinder/views/ParticipationDialog';
 import { RaceDetailView } from '@/features/trailfinder/views/RaceDetailView';
@@ -95,6 +96,22 @@ export default function RaceShow({ race, today }: Props) {
         );
     };
 
+    const [trackLink, setTrackLink] = useState<{ eventId: string; url: string } | null>(null);
+    const sendTrackLink = () => {
+        if (!trackLink) return;
+        setUploading(true);
+        router.post(
+            `/races/${race.raceId}/${race.date}/tracks/link`,
+            { event: trackLink.eventId, url: trackLink.url.trim() },
+            {
+                preserveScroll: true,
+                onSuccess: () => setTrackLink(null),
+                onError: (errors) => toast.error(errors.url ?? errors.event ?? "Le tracé n'a pas pu être récupéré."),
+                onFinish: () => setUploading(false),
+            },
+        );
+    };
+
     const event = race.events.find((e) => e.id === eventId) ?? null;
     const weeks = Math.max(1, Math.round((new Date(race.date).getTime() - new Date(startDate).getTime()) / (7 * DAY)));
 
@@ -142,6 +159,7 @@ export default function RaceShow({ race, today }: Props) {
                 }
                 addingTrack={uploading}
                 onRemoveTrack={race.canEdit ? removeTrack : undefined}
+                onTrackFromLink={race.canEdit ? (id) => setTrackLink({ eventId: id, url: '' }) : undefined}
                 onParticipate={() => {
                     setRunId(race.candidates?.[0]?.activityId ?? null);
                     setParticipationOpen(true);
@@ -157,6 +175,15 @@ export default function RaceShow({ race, today }: Props) {
                 onRemoveParticipation={() => router.delete(`/races/${race.raceId}/${race.date}/participation`, { preserveScroll: true })}
             />
             {confirmNode}
+            <TrackLinkDialog
+                open={trackLink !== null}
+                eventLabel={race.events.find((e) => e.id === trackLink?.eventId)?.name ?? ''}
+                url={trackLink?.url ?? ''}
+                sending={uploading}
+                onUrlChange={(url) => setTrackLink((t) => (t ? { ...t, url } : t))}
+                onClose={() => setTrackLink(null)}
+                onSubmit={sendTrackLink}
+            />
             <CorrectRaceDialog
                 open={correcting}
                 values={correction}

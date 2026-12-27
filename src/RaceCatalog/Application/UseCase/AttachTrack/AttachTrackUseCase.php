@@ -43,7 +43,7 @@ final class AttachTrackUseCase
             throw TrackRejected::because(RaceCatalogErrorCode::EVENT_NOT_FOUND, "No {$input->eventDistanceMeters} m event on {$input->editionDate}.");
         }
 
-        $track = RaceTrack::attach($this->ids->generate(), $input->raceId, $edition->date, $event->distanceMeters, $this->withElevation($input->route), $this->clock->now());
+        $track = RaceTrack::attach($this->ids->generate(), $input->raceId, $edition->date, $event->distanceMeters, $this->withElevation($input->route), $this->clock->now(), $input->sourceName, $input->sourceUrl);
         $this->tracks->save($track);
 
         return $track;

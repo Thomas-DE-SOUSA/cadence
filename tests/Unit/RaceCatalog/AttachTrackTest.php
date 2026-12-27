@@ -107,3 +107,16 @@ describe('Feature: Removing a track', function (): void {
             ->toThrow(fn (Cadence\RaceCatalog\Domain\Exception\TrackRejected $e) => expect($e->code())->toBe('RACE_CATALOG_TRACK_NOT_FOUND'));
     });
 });
+
+describe('Rule: a dense GPX does not count its altitude noise as climbing', function (): void {
+    it('reads one steady 200 m climb, whatever the ±2 m jitter of a point every 10 m', function (): void {
+        $route = [];
+        for ($i = 0; $i <= 400; ++$i) { // 4 km, a point every ~10 m
+            $route[] = ['lat' => 47.0 + $i * 0.00009, 'lon' => -2.0, 'ele' => 100 + $i * 0.5 + [0, 2, -2, 1, -1][$i % 5]];
+        }
+
+        $track = Cadence\RaceCatalog\Domain\Model\RaceTrack::attach('t', 'r', '2027-01-01', 4000, $route, new DateTimeImmutable('2026-12-27'));
+
+        expect($track->elevationGainMeters)->toBeGreaterThanOrEqual(195)->toBeLessThanOrEqual(205);
+    });
+});

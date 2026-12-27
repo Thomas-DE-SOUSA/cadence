@@ -15,6 +15,8 @@ use Illuminate\Database\Eloquent\Model;
  * @property int|null $elevation_gain_meters
  * @property list<array{d: int, e: int, lat: float, lon: float}> $points
  * @property \Illuminate\Support\Carbon $attached_at
+ * @property string|null $source_name
+ * @property string|null $source_url
  */
 final class RaceTrackModel extends Model
 {

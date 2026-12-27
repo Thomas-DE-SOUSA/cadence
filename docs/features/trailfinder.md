@@ -207,3 +207,9 @@ Maquettes (2026-12-26) : **format téléphone d'abord** (iPhone 15), codes mobil
 - Patterns widened: "kms", "D+ 480" without a unit (2–3 digits, not followed by a distance, time, price or %). On the 116 Klikego pages: 58 → 66 D+, none lost.
 - `AiElevationGains`: when a Klikego description mentions D+ but the patterns missed some events, Claude Haiku reads it (figures written only, per lap multiplied); cached 120 days by text; any failure gives nothing.
 - GPX sources checked: Tracedetrail allows robots but its terms limit use to personal, non-commercial, with "TraceDeTrail" credited, and forbid reproducing the site without consent; no API. OpenRunner refuses automated reads (403). Not used automatically.
+
+## Tranche 13 — Tracé depuis un lien (2026-12-27)
+
+- "Tracé depuis un lien" (admins): a Tracedetrail course page, a Tracedetrail race page (the course is picked by the length of each course's public profile, ±10 %), or a direct .gpx link that robots.txt allows. The GPX is the one Tracedetrail's "Télécharger" button gives a visitor; courses needing an account are refused with a hint to upload the file. Fetched once, on request only (Tracedetrail terms: personal, non-commercial, credited).
+- `race_tracks.source_name/source_url`; the race page shows "Tracé : TraceDeTrail" with a link.
+- D+ from a dense GPX (median gap < 50 m) is read every 20 m and averaged over 100 m: raw dense GPX overstated it by 25–35 %. Matches Tracedetrail's published figures within 1 % (1835/1837, 2829/2837, 3817/3851).

@@ -76,6 +76,8 @@ export interface RaceEventDetail extends RaceEventSummary {
     track: TrackPoint[];
     /** Length of the attached GPX, when there is one (may differ from the announced distance). */
     trackDistanceMeters?: number | null;
+    /** Credit for a GPX fetched from a link. */
+    trackSource?: { name: string; url: string | null } | null;
     startTime: string | null; // "09:30"
 }
 

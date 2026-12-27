@@ -98,6 +98,8 @@ final class RaceView
                     'hasTrack' => $track !== null,
                     'track' => $track['points'] ?? [],
                     'trackDistanceMeters' => $track['distance_meters'] ?? null,
+                    // Credit for a GPX fetched from a link ("Tracé : TraceDeTrail").
+                    'trackSource' => isset($track['source_name']) ? ['name' => $track['source_name'], 'url' => $track['source_url'] ?? null] : null,
                     'startTime' => $e->startTime,
                 ];
             }, $edition->events),

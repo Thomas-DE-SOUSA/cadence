@@ -15,7 +15,7 @@ final class EloquentRaceTrackRepository implements RaceTrackRepository
         $s = $track->toSnapshot();
         RaceTrackModel::query()->updateOrCreate(
             ['race_id' => $s['race_id'], 'edition_date' => $s['edition_date'], 'event_distance_meters' => $s['event_distance_meters']],
-            ['id' => $s['id'], 'distance_meters' => $s['distance_meters'], 'elevation_gain_meters' => $s['elevation_gain_meters'], 'points' => $s['points'], 'attached_at' => $track->attachedAt],
+            ['id' => $s['id'], 'distance_meters' => $s['distance_meters'], 'elevation_gain_meters' => $s['elevation_gain_meters'], 'points' => $s['points'], 'attached_at' => $track->attachedAt, 'source_name' => $track->sourceName, 'source_url' => $track->sourceUrl],
         );
     }
 
@@ -36,6 +36,8 @@ final class EloquentRaceTrackRepository implements RaceTrackRepository
                 'elevation_gain_meters' => $m->elevation_gain_meters,
                 'points' => $m->points,
                 'attached_at' => $m->attached_at->format(DATE_ATOM),
+                'source_name' => $m->source_name,
+                'source_url' => $m->source_url,
             ]))->all());
     }
 
