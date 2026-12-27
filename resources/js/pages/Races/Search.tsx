@@ -59,6 +59,12 @@ export default function RaceSearch({ criteria, origin, races, canAdd, alerts, sy
     const [where, setWhere] = useState(origin);
     const [mode, setMode] = useState<'list' | 'map'>('list');
     const [filtersOpen, setFiltersOpen] = useState(false);
+    // The filters as they were when the sheet opened: "Annuler" puts them back.
+    const before = useRef<{ c: RaceSearchCriteria; where: { lat: number; lon: number } | null }>({ c: criteria, where: origin });
+    const openFilters = () => {
+        before.current = { c, where };
+        setFiltersOpen(true);
+    };
     const [selected, setSelected] = useState<string | null>(null);
     const [places, setPlaces] = useState<Place[]>([]);
     const typing = useRef<number | undefined>(undefined);
@@ -112,7 +118,7 @@ export default function RaceSearch({ criteria, origin, races, canAdd, alerts, sy
                     setC(next);
                     debounce(() => search(next, where));
                 }}
-                onOpenFilters={() => setFiltersOpen(true)}
+                onOpenFilters={openFilters}
                 onRemoveChip={(key) => search(clearChip(c, key), where)}
                 onMode={setMode}
                 onSelect={setSelected}
@@ -157,6 +163,12 @@ export default function RaceSearch({ criteria, origin, races, canAdd, alerts, sy
                     setFiltersOpen(false);
                     setPlaces([]);
                     if (where) search(c, where);
+                }}
+                onCancel={() => {
+                    setFiltersOpen(false);
+                    setPlaces([]);
+                    setC(before.current.c);
+                    setWhere(before.current.where);
                 }}
             />
         </>

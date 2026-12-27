@@ -68,6 +68,7 @@ export function RaceFiltersSheet({
     onChange,
     onClear,
     onClose,
+    onCancel,
     places = [],
     onPickPlace,
     onLocate,
@@ -78,7 +79,10 @@ export function RaceFiltersSheet({
     resultCount: number;
     onChange?: (patch: Partial<RaceSearchCriteria>) => void;
     onClear?: () => void;
+    /** Applies the filters (the footer button). */
     onClose?: () => void;
+    /** "Annuler", or a tap outside: back to the filters as they were when the sheet opened. */
+    onCancel?: () => void;
     /** Places matching what is typed in "Autour de". */
     places?: Place[];
     onPickPlace?: (place: Place) => void;
@@ -91,7 +95,7 @@ export function RaceFiltersSheet({
         <BottomSheet
             open={open}
             title="Filtres"
-            onClose={onClose}
+            onClose={onCancel ?? onClose}
             footer={
                 <div className="flex gap-2">
                     <button onClick={onClear} className="h-12 rounded-xl px-4 text-[15px] font-semibold text-neutral-600">
