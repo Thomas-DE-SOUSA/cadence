@@ -25,11 +25,12 @@ final class SourceHealth
     private const MAX_REJECTED_SHARE = 0.2;
 
     /**
-     * @param list<Run> $runs this source's passes, newest first
+     * @param list<Run> $runs        this source's passes, newest first
+     * @param bool      $countsMatter false for a discovery source: reading nothing new is normal
      *
      * @return Health
      */
-    public static function of(array $runs, DateTimeImmutable $now): array
+    public static function of(array $runs, DateTimeImmutable $now, bool $countsMatter = true): array
     {
         $finished = array_values(array_filter($runs, static fn (array $r): bool => $r['status'] !== 'RUNNING'));
         if ($finished === []) {
@@ -58,7 +59,7 @@ final class SourceHealth
             $failing[] = "Pas de passe réussie depuis {$hours} h.";
         }
 
-        $usual = self::median(array_map(static fn (array $r): int => $r['read'], array_slice($succeeded, 1, 5)));
+        $usual = ! $countsMatter ? null : self::median(array_map(static fn (array $r): int => $r['read'], array_slice($succeeded, 1, 5)));
         if ($usual !== null && $usual > 0 && $last['read'] === 0) {
             $failing[] = "La dernière passe n'a lu aucune course (d'habitude ~{$usual}).";
         } elseif ($usual !== null && $usual >= 10 && $last['read'] < $usual * self::DROP_SHARE) {

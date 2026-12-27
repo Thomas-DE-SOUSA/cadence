@@ -12,6 +12,7 @@ use Cadence\RaceCatalog\Domain\Port\RaceTrackRepository;
 use Cadence\RaceCatalog\Domain\Port\SyncRunRepository;
 use Cadence\RaceCatalog\Infrastructure\Read\RaceView;
 use Cadence\RaceCatalog\Infrastructure\Read\SyncHealthView;
+use Cadence\RaceCatalog\Infrastructure\Source\Finishers\DiscoveryLog;
 use Cadence\RaceCatalog\Infrastructure\Source\SyncZones;
 use Cadence\Shared\Clock\Clock;
 use DateTimeImmutable;
@@ -34,6 +35,7 @@ final class ShowSourcesController
         'KLIKEGO' => 'Plateforme d\'inscription — forte en Bretagne',
         'PROTIMING' => 'Inscription et chronométrage — forte en Île-de-France',
         'ADEORUN' => 'Plateforme d\'inscription — Île-de-France et Nord',
+        'FINISHERS' => 'Repère les courses manquantes ; leurs infos sont lues sur leur site officiel',
     ];
 
     private const ZONE_NAMES = ['bre' => 'Bretagne', 'idf' => 'Île-de-France', 'pdl' => 'Pays de la Loire', 'nor' => 'Normandie'];
@@ -100,6 +102,8 @@ final class ShowSourcesController
             'nextRunLabel' => 'Cette nuit, '.str_replace(':', ' h ', (string) config('cadence.trailfinder.sync_at')),
             'syncing' => $this->requests->isPending() || $running !== [],
             'canSync' => self::isAdmin($request),
+            // Races spotted but whose official site could not be read: to add by hand.
+            'toAddByHand' => self::isAdmin($request) ? DiscoveryLog::toAddByHand($now->format('Y-m-d')) : [],
         ]);
     }
 

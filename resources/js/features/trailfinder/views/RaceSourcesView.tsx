@@ -1,10 +1,13 @@
 import { ArrowLeft, CircleAlert, CircleCheck, LoaderCircle, MapPinned, MoonStar, Plus, RefreshCw, TriangleAlert, X } from 'lucide-react';
 import type { ComponentType } from 'react';
 import { Stat, StatRow } from '@/components/ui/Stat';
+import { type DiscoveredRace, ToAddByHand } from '../components/ToAddByHand';
 import { formatAgo, SYNC_STATE_LABEL } from '../domain/format';
 import type { SourceStatus, SyncRunRow, SyncState } from '../domain/types';
 
 export interface RaceSourcesViewProps {
+    /** Admins: races discovered but not readable automatically. */
+    toAddByHand?: DiscoveredRace[];
     now: string;
     sources: SourceStatus[];
     runs: SyncRunRow[];
@@ -170,6 +173,8 @@ export function RaceSourcesView(p: RaceSourcesViewProps) {
                         ))}
                     </ul>
                 </section>
+
+                <ToAddByHand races={p.toAddByHand ?? []} />
 
                 <section>
                     <h2 className="mb-2 text-sm font-bold text-neutral-800">Derniers passages</h2>

@@ -6,6 +6,7 @@ use Cadence\RaceCatalog\Infrastructure\Geo\GeoplateformeGeocoder;
 use Cadence\RaceCatalog\Infrastructure\Source\DataTourisme\DataTourismeSource;
 use Cadence\RaceCatalog\Infrastructure\Source\Klikego\KlikegoSource;
 use Cadence\RaceCatalog\Infrastructure\Source\Adeorun\AdeorunSource;
+use Cadence\RaceCatalog\Infrastructure\Source\Finishers\FinishersDiscoverySource;
 use Cadence\RaceCatalog\Infrastructure\Source\Protiming\ProtimingSource;
 use Cadence\Shared\Clock\Clock;
 use Illuminate\Console\Scheduling\Schedule;
@@ -48,6 +49,7 @@ beforeEach(function (): void {
         KlikegoSource::SEARCH.'*' => fn () => Http::response(''),
         ProtimingSource::BASE.'/*' => fn () => Http::response(''),
         AdeorunSource::CALENDAR.'/*' => fn () => Http::response(''),
+        FinishersDiscoverySource::BASE.'/*' => fn () => Http::response(''),
     ]);
     config(['cadence.trailfinder.pause_ms' => 0]);
 });
@@ -57,7 +59,7 @@ describe('Feature: The nightly race sync', function (): void {
         $this->artisan('races:sync', ['--zone' => ['bre']])->assertSuccessful();
 
         expect(DB::table('races')->pluck('name')->all())->toBe(['Trail du Kreiz Breizh - TKB'])
-            ->and(DB::table('race_sync_runs')->orderBy('source')->pluck('source')->all())->toBe(['ADEORUN', 'DATATOURISME', 'KLIKEGO', 'PROTIMING'])
+            ->and(DB::table('race_sync_runs')->orderBy('source')->pluck('source')->all())->toBe(['ADEORUN', 'DATATOURISME', 'FINISHERS', 'KLIKEGO', 'PROTIMING'])
             ->and(json_decode((string) DB::table('races')->value('editions'), true)[0]['events'])->toHaveCount(2)
             ->and((array) DB::table('race_sync_runs')->where('source', 'DATATOURISME')->first())->toMatchArray(['source' => 'DATATOURISME', 'trigger' => 'NIGHTLY', 'status' => 'SUCCEEDED', 'read' => 1, 'discovered' => 1]);
     });

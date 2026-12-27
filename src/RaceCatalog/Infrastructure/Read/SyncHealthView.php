@@ -8,6 +8,7 @@ use Cadence\RaceCatalog\Application\Port\RaceSource;
 use Cadence\RaceCatalog\Domain\Model\SyncRun;
 use Cadence\RaceCatalog\Domain\Port\SyncRunRepository;
 use Cadence\RaceCatalog\Domain\Service\SourceHealth;
+use Cadence\RaceCatalog\Infrastructure\Source\Finishers\FinishersDiscoverySource;
 use Cadence\Shared\Clock\Clock;
 use Illuminate\Contracts\Foundation\Application;
 
@@ -26,7 +27,7 @@ final class SyncHealthView
         /** @var RaceSource $source */
         foreach ($this->app->tagged('race-catalog.sources') as $source) {
             $own = array_values(array_filter($runs, static fn (array $r): bool => $r['source'] === $source->key()));
-            $health[] = ['key' => $source->key(), 'name' => RaceView::sourceName($source->key()), ...SourceHealth::of($own, $this->clock->now())];
+            $health[] = ['key' => $source->key(), 'name' => RaceView::sourceName($source->key()), ...SourceHealth::of($own, $this->clock->now(), $source->key() !== FinishersDiscoverySource::KEY)];
         }
 
         return $health;

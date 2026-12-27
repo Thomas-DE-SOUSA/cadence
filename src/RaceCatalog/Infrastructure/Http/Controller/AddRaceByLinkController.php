@@ -23,7 +23,7 @@ final class AddRaceByLinkController
 {
     private const DRAFT = 'race-catalog.link-draft';
 
-    private const MESSAGES = [
+    public const MESSAGES = [
         'RACE_CATALOG_LINK_INVALID' => 'Ce lien n\'est pas une adresse web.',
         'RACE_CATALOG_PAGE_FORBIDDEN' => 'Ce site ne permet pas de lire ses pages automatiquement.',
         'RACE_CATALOG_PAGE_UNREADABLE' => 'La page ne répond pas.',

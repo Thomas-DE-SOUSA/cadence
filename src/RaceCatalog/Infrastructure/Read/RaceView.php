@@ -23,7 +23,7 @@ final class RaceView
 {
     private const LOCKED_FIELD_KEYS = ['official_url' => 'officialUrl', 'registration_url' => 'registrationUrl'];
 
-    private const SOURCE_NAMES = ['DATATOURISME' => 'DATAtourisme', 'KLIKEGO' => 'Klikego', 'PROTIMING' => 'Protiming', 'ADEORUN' => 'Adeorun', 'LINK' => 'Lien ajouté'];
+    private const SOURCE_NAMES = ['DATATOURISME' => 'DATAtourisme', 'KLIKEGO' => 'Klikego', 'PROTIMING' => 'Protiming', 'ADEORUN' => 'Adeorun', 'FINISHERS' => 'Finishers (découverte)', 'LINK' => 'Lien ajouté'];
 
     /**
      * @param array<string, string>                                                                                         $targets "name|date" → program id

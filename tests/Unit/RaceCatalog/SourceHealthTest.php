@@ -30,6 +30,10 @@ describe('Rule: a source is watched from its last passes', function () use ($now
         expect($h)->toBe(['level' => 'FAILING', 'problems' => ["La dernière passe n'a lu aucune course (d'habitude ~56)."]]);
     });
 
+    it('does not mind a discovery source finding nothing new', function () use ($now): void {
+        expect(SourceHealth::of([pass('SUCCEEDED', 0, '2026-12-28'), pass('SUCCEEDED', 30, '2026-12-27')], $now, countsMatter: false))->toBe(['level' => 'OK', 'problems' => []]);
+    });
+
     it('warns when far fewer listings than usual, or many rejected', function () use ($now): void {
         expect(SourceHealth::of([pass('SUCCEEDED', 40, '2026-12-28'), pass('SUCCEEDED', 120, '2026-12-27'), pass('SUCCEEDED', 124, '2026-12-26')], $now)['problems'])
             ->toBe(['40 courses lues contre ~122 d\'habitude : la source a peut-être changé.'])

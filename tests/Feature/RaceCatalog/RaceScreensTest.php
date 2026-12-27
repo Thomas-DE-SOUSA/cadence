@@ -80,7 +80,7 @@ describe('Feature: Trailfinder screens', function (): void {
 
     it('shows the sources, and lets only the catalogue admins ask for a sync', function (): void {
         $this->get('/races/sources')->assertOk()->assertInertia(fn (Assert $p) => $p->component('Races/Sources')
-            ->has('sources', 4)->where('stats.races', 1)->where('canSync', false)->where('syncing', false));
+            ->has('sources', 5)->where('stats.races', 1)->where('canSync', false)->where('syncing', false));
         $this->post('/races/sync')->assertForbidden();
 
         config(['cadence.trailfinder.admins' => ['test@example.test']]);
@@ -93,7 +93,7 @@ describe('Feature: Trailfinder screens', function (): void {
             'id' => $id, 'source' => $source, 'trigger' => 'NIGHTLY', 'status' => $status, 'started_at' => "{$at}T03:00:00+00:00", 'finished_at' => "{$at}T03:05:00+00:00",
             'read' => $read, 'discovered' => 0, 'editions_added' => 0, 'revised' => 0, 'unchanged' => $read, 'rejected' => 0, 'rejections' => [], 'error' => $error,
         ]));
-        foreach (['DATATOURISME', 'PROTIMING', 'ADEORUN'] as $source) {
+        foreach (['DATATOURISME', 'PROTIMING', 'ADEORUN', 'FINISHERS'] as $source) {
             $run("{$source}-1", $source, 'SUCCEEDED', '2026-12-27', 80);
         }
         $run('k-1', 'KLIKEGO', 'FAILED', '2026-12-27', 0, 'HTTP 403');
@@ -117,7 +117,7 @@ describe('Feature: Trailfinder screens', function (): void {
         $this->artisan('races:sync', ['--if-requested' => true, '--zone' => ['bre']]);
         $this->artisan('races:sync', ['--if-requested' => true, '--zone' => ['bre']]);
 
-        expect(DB::table('race_sync_runs')->where('trigger', 'MANUAL')->count())->toBe(4) // one per source, one pass
+        expect(DB::table('race_sync_runs')->where('trigger', 'MANUAL')->count())->toBe(5) // one per source, one pass
             ->and(app(SyncRequests::class)->isPending())->toBeFalse();
     });
 });

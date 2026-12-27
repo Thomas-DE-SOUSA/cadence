@@ -19,6 +19,8 @@ return [
         'sync_at' => env('TRAILFINDER_SYNC_AT', '03:30'),
         // Pause between two requests to a same site (politeness), in milliseconds.
         'pause_ms' => (int) env('TRAILFINDER_PAUSE_MS', 1000),
+        // Races found on Finishers then read on their official site, at most this many per night.
+        'discoveries_per_night' => (int) env('TRAILFINDER_DISCOVERIES_PER_NIGHT', 40),
         // Who may press "Synchroniser maintenant" (comma-separated e-mails). The catalogue is shared by every account.
         'admins' => array_values(array_filter(array_map(static fn (string $e): string => mb_strtolower(trim($e)), explode(',', (string) env('TRAILFINDER_ADMINS', ''))))),
     ],

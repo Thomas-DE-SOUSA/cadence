@@ -274,3 +274,10 @@ Maquettes (2026-12-26) : **format téléphone d'abord** (iPhone 15), codes mobil
 - `AdeorunSource`: one calendar page per sync region (`calendrier.adeorun.com/region/{slug}`), data read from the page's embedded JSON (`__NEXT_DATA__`): place with coordinates (no geocoding), registration opening/closing, formats with distance, start time, price (fees included) and full/waitlist state. Running disciplines only (trail, urban trail, road, cross), formats ≥ 3 km.
 - robots.txt: allowed without query strings, crawl-delay 10 s (respected between region pages). Its sales terms carry a generic "no reproduction" clause: kept for personal use, credited on the race page — decided by the owner on 2026-12-28.
 - Coverage measured: 16 upcoming events (14 IDF, 2 Bretagne), 14 unknown to the catalogue; local run: 13 read, 12 new.
+
+## Tranche 25 — Découverte via un agrégateur (2026-12-28)
+
+- Decided by the owner: aggregators may be used to **discover** races, never as the source of their details. `FinishersDiscoverySource` (key FINISHERS, "Finishers (découverte)"): region page → department pages (`/ou-courir/europe/france/{region}/{department}`, allowed by robots.txt), their `__NEXT_DATA__` calendar → upcoming road/trail/cross races.
+- A race the catalogue already has (same department, an edition within a day, a distinctive word in common) is skipped. Otherwise its Finishers page gives the official site (`event.links.website`, else registration), which `AnalyseRacePageUseCase` reads (robots.txt respected, AI extraction) → listing of source LINK, like "Ajouter par lien". An analysed duplicate is not re-added.
+- `race_discoveries` remembers each lookup: ADDED never again; NO_WEBSITE / UNREADABLE retried after 30 days; FAILED the next night. At most `TRAILFINDER_DISCOVERIES_PER_NIGHT` (40) lookups a night, 3 s between Finishers pages.
+- Sources screen (admins): "À ajouter à la main" — races spotted whose official site cannot be read (JavaScript site, no site, past edition shown), with their official link. Sync health ignores "read nothing" for this source.
