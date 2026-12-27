@@ -33,6 +33,7 @@ final class ShowSourcesController
         'DATATOURISME' => 'Open data des offices de tourisme (data.gouv.fr)',
         'KLIKEGO' => 'Plateforme d\'inscription — forte en Bretagne',
         'PROTIMING' => 'Inscription et chronométrage — forte en Île-de-France',
+        'ADEORUN' => 'Plateforme d\'inscription — Île-de-France et Nord',
     ];
 
     private const ZONE_NAMES = ['bre' => 'Bretagne', 'idf' => 'Île-de-France', 'pdl' => 'Pays de la Loire', 'nor' => 'Normandie'];

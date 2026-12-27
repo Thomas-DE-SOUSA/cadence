@@ -268,3 +268,9 @@ Maquettes (2026-12-26) : **format téléphone d'abord** (iPhone 15), codes mobil
 - Open-Meteo (free, no key, CC BY 4.0, credited). `GET /races/{id}/{date}/weather` (JSON, loaded after the page): forecast when the race is < 15 days away, else the normals at that date (10 past years, ± 3 days: mean max/min, share of days with ≥ 1 mm, mean max wind).
 - `RaceWeather` (pure): normals for the 366 days from one history read, `forecastable`, French advice (heat ≥ 20/25 °C, cold ≤ 3 °C, rain ≥ 50 %, wind ≥ 30 km/h).
 - `OpenMeteoWeather`: history read once per place (0.1°, ~7 s) then normals cached 180 days; forecasts cached 3 h; a failing service hides the block.
+
+## Tranche 24 — Source Adeorun (2026-12-28)
+
+- `AdeorunSource`: one calendar page per sync region (`calendrier.adeorun.com/region/{slug}`), data read from the page's embedded JSON (`__NEXT_DATA__`): place with coordinates (no geocoding), registration opening/closing, formats with distance, start time, price (fees included) and full/waitlist state. Running disciplines only (trail, urban trail, road, cross), formats ≥ 3 km.
+- robots.txt: allowed without query strings, crawl-delay 10 s (respected between region pages). Its sales terms carry a generic "no reproduction" clause: kept for personal use, credited on the race page — decided by the owner on 2026-12-28.
+- Coverage measured: 16 upcoming events (14 IDF, 2 Bretagne), 14 unknown to the catalogue; local run: 13 read, 12 new.

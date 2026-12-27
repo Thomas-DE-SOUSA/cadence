@@ -45,6 +45,7 @@ use Cadence\RaceCatalog\Infrastructure\Persistence\Eloquent\EloquentSyncRunRepos
 use Cadence\RaceCatalog\Infrastructure\Provider\CacheSyncRequests;
 use Cadence\RaceCatalog\Infrastructure\Source\DataTourisme\DataTourismeSource;
 use Cadence\RaceCatalog\Infrastructure\Source\Klikego\KlikegoSource;
+use Cadence\RaceCatalog\Infrastructure\Source\Adeorun\AdeorunSource;
 use Cadence\RaceCatalog\Infrastructure\Source\Protiming\ProtimingSource;
 use Cadence\Shared\Clock\Clock;
 use Cadence\Shared\Identifier\IdGenerator;
@@ -57,7 +58,7 @@ use Illuminate\Support\ServiceProvider;
 final class RaceCatalogServiceProvider extends ServiceProvider
 {
     /** Every source the sync reads, in order. Each must respect its site's robots.txt and terms. */
-    private const SOURCES = [DataTourismeSource::class, KlikegoSource::class, ProtimingSource::class];
+    private const SOURCES = [DataTourismeSource::class, KlikegoSource::class, ProtimingSource::class, AdeorunSource::class];
 
     public function register(): void
     {
@@ -83,6 +84,8 @@ final class RaceCatalogServiceProvider extends ServiceProvider
             (string) config('services.anthropic.model', 'claude-haiku-4-5'),
         )));
         $this->app->when([ProtimingSource::class, KlikegoSource::class, HttpTrackLinkReader::class])->needs('$pauseMs')->giveConfig('cadence.trailfinder.pause_ms');
+        // Adeorun asks for 10 s between pages (robots.txt crawl-delay); tests set the pause to 0.
+        $this->app->when(AdeorunSource::class)->needs('$pauseMs')->give(static fn (): int => (int) config('cadence.trailfinder.pause_ms') > 0 ? 10_000 : 0);
         $this->app->tag(self::SOURCES, 'race-catalog.sources');
         $this->app->bind(SyncCatalogUseCase::class, fn (Application $app): SyncCatalogUseCase => new SyncCatalogUseCase(
             $app->tagged('race-catalog.sources'),

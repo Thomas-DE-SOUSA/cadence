@@ -23,7 +23,7 @@ final class RaceView
 {
     private const LOCKED_FIELD_KEYS = ['official_url' => 'officialUrl', 'registration_url' => 'registrationUrl'];
 
-    private const SOURCE_NAMES = ['DATATOURISME' => 'DATAtourisme', 'KLIKEGO' => 'Klikego', 'PROTIMING' => 'Protiming', 'LINK' => 'Lien ajouté'];
+    private const SOURCE_NAMES = ['DATATOURISME' => 'DATAtourisme', 'KLIKEGO' => 'Klikego', 'PROTIMING' => 'Protiming', 'ADEORUN' => 'Adeorun', 'LINK' => 'Lien ajouté'];
 
     /**
      * @param array<string, string>                                                                                         $targets "name|date" → program id
@@ -201,7 +201,7 @@ final class RaceView
     {
         return match ($source) {
             'DATATOURISME', 'LINK' => $externalId,
-            'KLIKEGO', 'PROTIMING' => $edition->registrationUrl,
+            'KLIKEGO', 'PROTIMING', 'ADEORUN' => $edition->registrationUrl,
             default => null,
         };
     }
