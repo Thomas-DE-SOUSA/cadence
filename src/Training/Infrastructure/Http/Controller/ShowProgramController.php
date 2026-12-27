@@ -6,6 +6,9 @@ namespace Cadence\Training\Infrastructure\Http\Controller;
 
 use Cadence\Training\Domain\Port\RaceCourseProvider;
 use Cadence\Training\Domain\Service\CourseReading;
+use Cadence\Training\Domain\Service\WeeklyGainPlan;
+use Cadence\Training\Infrastructure\Read\ProgramGainWeeks;
+use Cadence\Shared\Clock\Clock;
 use Cadence\Activity\Infrastructure\Persistence\Eloquent\ActivityModel;
 use Cadence\Coaching\Application\FitnessAssessmentService;
 use Cadence\Coaching\Domain\Service\VdotCalculator;
@@ -32,6 +35,8 @@ final class ShowProgramController
         private readonly VdotCalculator $vdot,
         private readonly TenantContext $tenantContext,
         private readonly RaceCourseProvider $courses,
+        private readonly ProgramGainWeeks $gainWeeks,
+        private readonly Clock $clock,
     ) {
     }
 
@@ -123,6 +128,8 @@ final class ShowProgramController
             'activeCycleId' => $latest !== null && ! $latest->isCompleted() ? $latest->id()->value : null,
             'athlete' => $this->athleteProfile($tenant, $program->objectives()),
             'course' => $this->course($id, $tenant),
+            'gainWeeks' => $this->gainWeeks->forProgram($id, $tenant),
+            'currentWeek' => WeeklyGainPlan::monday($this->clock->now()->format('Y-m-d'))->format('Y-m-d'),
         ]);
     }
 

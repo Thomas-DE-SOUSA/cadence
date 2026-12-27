@@ -24,6 +24,8 @@ final readonly class WeeklyReviewContext
         public StrengthWeekSummary $strength,
         /** The target race's course read like a coach (terrain, climbs, what it asks of training); empty when not catalogued. */
         public string $courseBrief = '',
+        /** @var array{target: int, done: int}|null the reviewed week's D+, asked by the plan and actually run */
+        public ?array $weekGain = null,
     ) {
     }
 }

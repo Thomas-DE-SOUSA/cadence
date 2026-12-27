@@ -231,3 +231,8 @@ Maquettes (2026-12-26) : **format téléphone d'abord** (iPhone 15), codes mobil
 
 - `ProgramDay`, `ProgramGoal`, `CoachContext`, `WeeklyReviewContext` carry `courseBrief` (`CourseReading::brief`), read through Training's `RaceCourseProvider`.
 - The daily coach and the weekly review prompts get a "Le parcours de la course visée" section when the program targets a catalogued race.
+
+## Tranche 17 — D+ par semaine (2026-12-28)
+
+- `WeeklyGainPlan` (pure): weekly D+ from 50 % of the peak to the peak (held two weeks), then 60 % and 30 % race week; rounded to 50 m. Only for hilly or mountain courses (peak = `peakWeekGainMeters`).
+- `ProgramGainWeeks` (Training read model): plan vs D+ run (activities, Monday-to-Sunday weeks). Program Profil tab: "D+ par semaine" chart; the weekly review gets the reviewed week's figures.

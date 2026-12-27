@@ -34,6 +34,7 @@ import { SessionDetail } from '@/features/coach/SessionDetail';
 import { CoachThread } from '@/features/coach/CoachThread';
 import { CourseReadingView, type CourseReading } from '@/features/training/CourseReadingView';
 import { RacePicker } from '@/features/training/RacePicker';
+import { type GainWeek, WeeklyGainView } from '@/features/training/WeeklyGainView';
 import { useCountUp } from '@/lib/useCountUp';
 import { formatDate, formatDuration, formatKilometers, formatPace } from '@/features/activity/domain/format';
 
@@ -147,6 +148,8 @@ interface Props {
     activeCycleId: string | null;
     athlete: Athlete | null;
     course: CourseReading | null;
+    gainWeeks: GainWeek[];
+    currentWeek: string;
 }
 
 interface SessionStyle {
@@ -201,7 +204,7 @@ const SECTION_TABS = [
     { key: 'profil' as const, label: 'Profil', icon: Gauge },
 ];
 
-export default function ProgramDetail({ program, available, cycles, roadmap, canGenerate, activeCycleId, athlete, course }: Props) {
+export default function ProgramDetail({ program, available, cycles, roadmap, canGenerate, activeCycleId, athlete, course, gainWeeks, currentWeek }: Props) {
     const ai = useForm({ start_date: '', weeks: 3, ressenti: '' });
     const [collapsed, setCollapsed] = useState<Set<string>>(
         () => new Set(cycles.filter((c) => c.status === 'completed').map((c) => c.id)),
@@ -366,7 +369,10 @@ export default function ProgramDetail({ program, available, cycles, roadmap, can
             {section === 'profil' && (
                 <div className="animate-fade-up space-y-5">
                     {course ? (
-                        <CourseReadingView course={course} onChange={() => setRacePicker(true)} />
+                        <>
+                            <CourseReadingView course={course} onChange={() => setRacePicker(true)} />
+                            <WeeklyGainView weeks={gainWeeks} currentWeek={currentWeek} />
+                        </>
                     ) : (
                         <Section title="Le parcours" icon={Route}>
                             <p className="text-sm text-neutral-600">

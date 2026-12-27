@@ -10,6 +10,7 @@ use Cadence\Shared\Domain\TenantId;
 use Cadence\Training\Domain\Port\RaceCourseProvider;
 use Cadence\Training\Domain\Port\TrainingProgramRepository;
 use Cadence\Training\Domain\Service\CourseReading;
+use Cadence\Training\Infrastructure\Read\ProgramGainWeeks;
 
 /**
  * Reads the current running goal from the Training context: the most recently
@@ -17,7 +18,7 @@ use Cadence\Training\Domain\Service\CourseReading;
  */
 final readonly class TrainingGoalProvider implements AthleteGoalProvider
 {
-    public function __construct(private TrainingProgramRepository $programs, private RaceCourseProvider $courses)
+    public function __construct(private TrainingProgramRepository $programs, private RaceCourseProvider $courses, private ProgramGainWeeks $gainWeeks)
     {
     }
 
@@ -37,6 +38,7 @@ final readonly class TrainingGoalProvider implements AthleteGoalProvider
             $snapshot['target_race_name'],
             $snapshot['target_race_date'],
             $course !== null ? CourseReading::brief($course) : '',
+            $this->gainWeeks->forProgram($snapshot['id'], $tenant),
         );
     }
 }

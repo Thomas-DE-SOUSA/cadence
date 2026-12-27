@@ -98,6 +98,9 @@ final class WeeklyCoachRequestBuilder
     private function runningBlock(WeeklyReviewContext $c): string
     {
         $lines = ['- Sorties récentes : '.($c->recentRunsSummary !== '' ? $this->plain($c->recentRunsSummary) : 'aucune enregistrée.')];
+        if ($c->weekGain !== null) {
+            $lines[] = sprintf('- D+ de la semaine : %d m couru, pour %d m demandés par le plan de D+ (montée progressive vers le pic, puis affûtage).', $c->weekGain['done'], $c->weekGain['target']);
+        }
         if (trim($c->runningAnalysis) !== '') {
             $lines[] = $this->plain($c->runningAnalysis);
         }

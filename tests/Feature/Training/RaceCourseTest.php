@@ -151,3 +151,32 @@ describe('Feature: The coaches read the course of the target race', function ():
         expect($goal?->courseBrief)->toStartWith('Trail des Crêtes — 25 km : 25 km, 1100 m D+');
     });
 });
+
+describe('Feature: D+ week by week', function (): void {
+    it('shows the D+ run each week against the plan, and tells the weekly coach', function (): void {
+        ($this->objective)('25 km')->assertRedirect(); // 1100 m D+ over 25 km: hilly, peak 1100 m a week
+        $id = (string) TrainingProgramModel::query()->value('id');
+        $tenant = (string) TrainingProgramModel::query()->value('tenant_id');
+        foreach ([['2027-01-05', 300], ['2027-01-09', 250], ['2027-01-13', 900]] as $n => [$day, $gain]) {
+            DB::table('activities')->insert(['id' => "01a2b440-a0aa-7279-93eb-395fad63cc0{$n}", 'tenant_id' => $tenant, 'occurred_at' => "{$day} 08:00:00", 'source' => 'MANUAL',
+                'distance_meters' => 15000, 'moving_seconds' => 5400, 'elapsed_seconds' => 5400, 'elevation_gain_meters' => $gain, 'average_pace_seconds_per_km' => 360, 'splits' => '[]', 'best_efforts' => '[]', 'version' => 1]);
+        }
+
+        $this->get("/program/{$id}")->assertInertia(fn (Assert $p) => $p
+            ->has('gainWeeks', 14)
+            ->where('gainWeeks.0', ['weekStart' => '2027-01-04', 'target' => 550, 'done' => 550])
+            ->where('gainWeeks.1.done', 900)
+            ->where('gainWeeks.13', ['weekStart' => '2027-04-05', 'target' => 350, 'done' => 0])
+            ->where('currentWeek', '2026-12-21'));
+
+        $goal = app(Cadence\Coaching\Domain\Port\AthleteGoalProvider::class)->currentGoal(Cadence\Shared\Domain\TenantId::fromString($tenant));
+        expect($goal?->gainWeeks[1])->toBe(['weekStart' => '2027-01-11', 'target' => 600, 'done' => 900]);
+    });
+
+    it('has no D+ plan for a race that does not climb', function (): void {
+        ($this->objective)('12 km')->assertRedirect(); // 250 m over 12 km: rolling
+        $id = (string) TrainingProgramModel::query()->value('id');
+
+        $this->get("/program/{$id}")->assertInertia(fn (Assert $p) => $p->where('gainWeeks', []));
+    });
+});

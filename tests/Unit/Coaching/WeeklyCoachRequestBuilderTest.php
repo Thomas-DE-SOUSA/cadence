@@ -142,3 +142,11 @@ describe('Feature: the coaches know the course of the target race', function ():
         expect($system)->toContain('# Le parcours de la course visée')->toContain('un kilomètre à 27 %');
     });
 });
+
+it('tells the weekly coach the D+ run against the plan', function (): void {
+    $strength = new StrengthWeekSummary('2026-08-31', '2026-09-06', 1, 3, 100.0, 0, 0, 0.0, 1, [], null, null);
+    $b = reviewContext($strength);
+    $context = new WeeklyReviewContext($b->weekStart, $b->weekEnd, $b->goal, 'Lorette', '2027-03-21', null, $b->runningAnalysis, $b->recentRunsSummary, $strength, 'Lorette — 21 km', ['target' => 1200, 'done' => 600]);
+
+    expect((new WeeklyCoachRequestBuilder(new CoachingKnowledge()))->system($context))->toContain('D+ de la semaine : 600 m couru, pour 1200 m demandés');
+});

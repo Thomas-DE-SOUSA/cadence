@@ -66,6 +66,22 @@ final readonly class WeeklyReviewService
         $this->reviews->save($review);
     }
 
+    /**
+     * @param list<array{weekStart: string, target: int, done: int}> $weeks
+     *
+     * @return array{target: int, done: int}|null
+     */
+    private function weekGain(array $weeks, string $weekStart): ?array
+    {
+        foreach ($weeks as $w) {
+            if ($w['weekStart'] === $weekStart) {
+                return ['target' => $w['target'], 'done' => $w['done']];
+            }
+        }
+
+        return null;
+    }
+
     private function assemble(string $weekStart, ExecutionContext $context): WeeklyReviewContext
     {
         $tenant = $context->tenant;
@@ -88,6 +104,7 @@ final readonly class WeeklyReviewService
             $this->summariseRecent($this->history->recentFor($tenant)),
             $this->strength->weekSummary($tenant, $anchor),
             $goal === null ? '' : $goal->courseBrief,
+            $this->weekGain($goal === null ? [] : $goal->gainWeeks, $weekStart),
         );
     }
 

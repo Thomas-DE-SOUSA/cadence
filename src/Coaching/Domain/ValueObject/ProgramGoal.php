@@ -14,6 +14,8 @@ final readonly class ProgramGoal
         public ?string $targetRaceDate,
         /** The target race's course read like a coach (terrain, climbs, what it asks of training); empty when not catalogued. */
         public string $courseBrief = '',
+        /** @var list<array{weekStart: string, target: int, done: int}> the D+ asked and run, week by week, when the race climbs */
+        public array $gainWeeks = [],
     ) {
     }
 }
