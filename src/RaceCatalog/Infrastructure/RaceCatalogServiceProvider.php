@@ -27,6 +27,7 @@ use Cadence\RaceCatalog\Infrastructure\Http\Controller\AddRaceByLinkController;
 use Cadence\RaceCatalog\Infrastructure\Http\Controller\AttachTrackController;
 use Cadence\RaceCatalog\Infrastructure\Link\AnthropicRaceExtractor;
 use Cadence\RaceCatalog\Infrastructure\Link\HttpRacePageReader;
+use Cadence\RaceCatalog\Infrastructure\Source\AiElevationGains;
 use Cadence\Shared\Infrastructure\Ai\AnthropicClient;
 use Cadence\RaceCatalog\Infrastructure\Http\Controller\CorrectRaceController;
 use Cadence\RaceCatalog\Infrastructure\Persistence\Eloquent\EloquentRaceTrackRepository;
@@ -66,6 +67,10 @@ final class RaceCatalogServiceProvider extends ServiceProvider
         $this->app->bind(ParticipationRepository::class, EloquentParticipationRepository::class);
         $this->app->bind(AthleteRuns::class, ActivityAthleteRuns::class);
         $this->app->bind(RacePageReader::class, HttpRacePageReader::class);
+        $this->app->bind(AiElevationGains::class, fn (Application $app): AiElevationGains => new AiElevationGains(
+            new AnthropicClient((string) config('services.anthropic.key', ''), (string) config('services.anthropic.model', 'claude-haiku-4-5')),
+            $app->make(\Illuminate\Contracts\Cache\Repository::class),
+        ));
         $this->app->bind(RaceExtractor::class, fn (): AnthropicRaceExtractor => new AnthropicRaceExtractor(new AnthropicClient(
             (string) config('services.anthropic.key', ''),
             (string) config('services.anthropic.model', 'claude-haiku-4-5'),

@@ -47,3 +47,19 @@ describe('A D+ given per lap', function (): void {
         expect(RaceText::elevationGains('Course de 10 km, 60 m D+ par tour.', [10000]))->toBe([]);
     });
 });
+
+describe('Common ways organisers write it (real Klikego pages)', function (): void {
+    it('reads them', function (string $text, array $distances, array $expected): void {
+        expect(RaceText::elevationGains($text, $distances))->toBe($expected);
+    })->with([
+        'D+ before the figure, no unit' => ['- **Trail 24 km** ⏰ Départ à 9h00 D+ 480 🍊 2 Ravitaillements - **Trail 15 km** D+ 300 ⏰ Départ à 9h15 - **Trail 6 km** D+ 100 ⏰ Départ à 9h30', [6000, 15000, 24000], [24000 => 480, 15000 => 300, 6000 => 100]],
+        '"kms"' => ['Xtrem Snow Trail by UTMA 26 kms 650D+ départ à 16H30. Snow Trail 10 kms 320D+ départ à 17H00. Little Snow Trail 5 kms 150D+ départ à 16H45', [5000, 10000, 26000], [26000 => 650, 10000 => 320, 5000 => 150]],
+        'slashes' => ['Trail 24kms / 850 D+ / départ 8h30 / 2 ravitos / 16 euros Trail 8 kms / 290 D+ / départ 10h15', [8000, 24000], [24000 => 850, 8000 => 290]],
+    ]);
+
+    it('does not take a distance, a time or a price after "D+" for one', function (): void {
+        expect(RaceText::elevationGains('Trail 20 km, D+ 15 km de montée', [20000]))->toBe([])
+            ->and(RaceText::elevationGains('Trail 20 km D+ 2027', [20000]))->toBe([])
+            ->and(RaceText::elevationGains('Trail 20 km, D+ 12 € de supplément', [20000]))->toBe([]);
+    });
+});

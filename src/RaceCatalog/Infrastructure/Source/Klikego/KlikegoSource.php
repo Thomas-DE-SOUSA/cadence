@@ -9,6 +9,7 @@ use Cadence\RaceCatalog\Application\Port\RaceSource;
 use Cadence\RaceCatalog\Application\UseCase\RecordListing\RaceEventInput;
 use Cadence\RaceCatalog\Application\UseCase\RecordListing\RecordListingInput;
 use Cadence\RaceCatalog\Domain\Service\CityName;
+use Cadence\RaceCatalog\Infrastructure\Source\AiElevationGains;
 use Cadence\RaceCatalog\Infrastructure\Source\RaceText;
 use Cadence\RaceCatalog\Infrastructure\Source\SyncZones;
 use Illuminate\Http\Client\Factory as Http;
@@ -27,7 +28,7 @@ final class KlikegoSource implements RaceSource
 
     private const USER_AGENT = 'Cadence-Trailfinder/1.0 (personal race catalogue)';
 
-    public function __construct(private readonly Http $http, private readonly Geocoder $geocoder, private readonly int $pauseMs = 1000)
+    public function __construct(private readonly Http $http, private readonly Geocoder $geocoder, private readonly AiElevationGains $ai, private readonly int $pauseMs = 1000)
     {
     }
 
@@ -52,7 +53,8 @@ final class KlikegoSource implements RaceSource
                     continue;
                 }
                 $kind = RaceText::kindOf($race['name']);
-                $gains = $race['distances'] === [] ? [] : RaceText::elevationGains($this->description($race['url']), $race['distances']);
+                $description = $race['distances'] === [] ? '' : $this->description($race['url']);
+                $gains = $description === '' ? [] : $this->ai->completed($description, $race['distances'], RaceText::elevationGains($description, $race['distances']));
 
                 yield new RecordListingInput(
                     source: self::KEY,

@@ -61,7 +61,7 @@ final class RaceText
         $text = implode(' ', array_filter($sentences, static fn (string $s): bool => preg_match('/\b(marche|randonn\w*|rando|vtt|v[ée]lo)\b/iu', $s) !== 1));
 
         $found = [];
-        if (preg_match_all('/(\d{1,3}(?:[.,]\d{1,3})?)\s?km\b/iu', $text, $m) > 0) {
+        if (preg_match_all('/(\d{1,3}(?:[.,]\d{1,3})?)\s?kms?\b/iu', $text, $m) > 0) {
             foreach ($m[1] as $km) {
                 $found[] = (int) round((float) str_replace(',', '.', $km) * 1000);
             }
@@ -82,8 +82,8 @@ final class RaceText
     /** "800 m de D+", "550D+", "100m D+ environ", "640 m de dénivelé positif". */
     private const GAIN_AFTER = '/(\d{1,2}[ .]\d{3}|\d{1,4})\s*(?:m|mètres|metres)?\s*(?:de\s+)?(?:D\+|d[ée]nivel[ée]e?s?(?:\s+positif)?)/iu';
 
-    /** "D+ 1 250 m", "D+ : 640 m", "dénivelé positif de 320 m". */
-    private const GAIN_BEFORE = '/(?:D\+|d[ée]nivel[ée]e?\s+positif)\s*(?::|=|de)?\s*(\d{1,2}[ .]\d{3}|\d{1,4})\s*(?:m|mètres|metres)\b/iu';
+    /** "D+ 1 250 m", "D+ : 640 m", "dénivelé positif de 320 m", "D+ 480" (no unit: 2–3 digits, not a distance, time or price). */
+    private const GAIN_BEFORE = '/(?:D\+|d[ée]nivel[ée]e?\s+positif)\s*(?::|=|de)?\s*(?:(\d{1,2}[ .]\d{3}|\d{1,4})\s*(?:m|mètres|metres)\b|(\d{2,3})(?![\d.,]|\s*(?:(?:kms?|h|euros?)\b|€|%)))/iu';
 
     /** Right after a D+: "sur chaque tour", "par boucle", "/tour", "du circuit"… — a per-lap figure. */
     private const PER_LAP = '/^\s*(?:\)?\s*)?(?:environ\s+)?(?:sur\s+|à\s+|pour\s+)?(?:chaque|par|le|du|de\s+la|\/)\s*(?:tour|boucle|circuit)\b/iu';
@@ -92,7 +92,7 @@ final class RaceText
     private const LAPS_AFTER = '/^\s*[-–:,(]?\s*(?:soit\s+|en\s+)?(\d{1,2}|un|une|deux|trois|quatre|cinq|six|sept|huit|neuf|dix)\s+(?:tours?|boucles?)\b/iu';
 
     /** "boucle de 5 km", "tour de 2,5 km", "circuit de 5km". */
-    private const LAP_LENGTH = '/(?:tour|boucle|circuit)s?\s+de\s+(\d{1,2}(?:[.,]\d{1,3})?)\s?km\b/iu';
+    private const LAP_LENGTH = '/(?:tour|boucle|circuit)s?\s+de\s+(\d{1,2}(?:[.,]\d{1,3})?)\s?kms?\b/iu';
 
     private const NUMBER_WORDS = ['un' => 1, 'une' => 1, 'deux' => 2, 'trois' => 3, 'quatre' => 4, 'cinq' => 5, 'six' => 6, 'sept' => 7, 'huit' => 8, 'neuf' => 9, 'dix' => 10];
 
@@ -111,7 +111,7 @@ final class RaceText
         $text = (string) preg_replace('/\s+/u', ' ', str_replace("\u{00A0}", ' ', $text));
         $marks = [];
         $kmMentions = [];
-        if (preg_match_all('/(\d{1,3}(?:[.,]\d{1,3})?)\s?km\b/iu', $text, $km, PREG_OFFSET_CAPTURE) > 0) {
+        if (preg_match_all('/(\d{1,3}(?:[.,]\d{1,3})?)\s?kms?\b/iu', $text, $km, PREG_OFFSET_CAPTURE) > 0) {
             $kmMentions = $km[1];
             foreach ($kmMentions as [$value, $at]) {
                 // Other distances (a hike, "boucles de 5 km"…) are kept too: a D+ after them is not an event's.
@@ -123,7 +123,12 @@ final class RaceText
         $perLap = null;
         foreach ([self::GAIN_AFTER, self::GAIN_BEFORE] as $pattern) {
             if (preg_match_all($pattern, $text, $m, PREG_OFFSET_CAPTURE) > 0) {
-                foreach ($m[1] as $i => [$value, $at]) {
+                foreach (array_keys($m[0]) as $i) {
+                    // The figure is in the first group that matched (GAIN_BEFORE has two: with or without a unit).
+                    [$value, $at] = ($m[1][$i][1] ?? -1) >= 0 ? $m[1][$i] : ($m[2][$i] ?? ['', -1]);
+                    if ($at < 0) {
+                        continue;
+                    }
                     $end = $m[0][$i][1] + strlen($m[0][$i][0]);
                     if (preg_match(self::PER_LAP, substr($text, $end, 40)) === 1) {
                         $perLap ??= (int) preg_replace('/\D/', '', $value);
@@ -176,7 +181,7 @@ final class RaceText
         $laps = [];
         foreach ($kmMentions as [$value, $at]) {
             $event = self::eventNear((int) round((float) str_replace(',', '.', $value) * 1000), $distances);
-            $after = (string) preg_replace('/^\d{1,3}(?:[.,]\d{1,3})?\s?km/iu', '', substr($text, $at, 60));
+            $after = (string) preg_replace('/^\d{1,3}(?:[.,]\d{1,3})?\s?kms?/iu', '', substr($text, $at, 60));
             if ($event !== null && ! isset($laps[$event]) && preg_match(self::LAPS_AFTER, $after, $n) === 1) {
                 $laps[$event] = self::NUMBER_WORDS[mb_strtolower($n[1])] ?? (int) $n[1];
             }

@@ -200,3 +200,10 @@ Maquettes (2026-12-26) : **format téléphone d'abord** (iPhone 15), codes mobil
 - The geocoder now returns the municipality's official name (IGN `properties.name`) with its centre (`Municipality`). `CityName::preferred()` takes it only when it is clearly the same town (accents, hyphens, apostrophes, "St"/"Ste", "13eme", up to 2 typos on names of 8+ letters); otherwise the source's name stays, with its case tidied when all lower/upper case.
 - Klikego, Protiming, add-by-link and "Corriger la fiche" record the official name.
 - `php artisan races:tidy-cities [--dry-run]` catches up the catalogue (`Race::tidyCity()`, event `race.city-renamed`); a town corrected by hand is left alone.
+
+## Tranche 12 — Plus de D+ (2026-12-27)
+
+- Coverage measured in prod: 420 upcoming events, 61 with a D+, 0 tracks; only 20 races have an official site, so organiser sites cannot fill the gap.
+- Patterns widened: "kms", "D+ 480" without a unit (2–3 digits, not followed by a distance, time, price or %). On the 116 Klikego pages: 58 → 66 D+, none lost.
+- `AiElevationGains`: when a Klikego description mentions D+ but the patterns missed some events, Claude Haiku reads it (figures written only, per lap multiplied); cached 120 days by text; any failure gives nothing.
+- GPX sources checked: Tracedetrail allows robots but its terms limit use to personal, non-commercial, with "TraceDeTrail" credited, and forbid reproducing the site without consent; no API. OpenRunner refuses automated reads (403). Not used automatically.
