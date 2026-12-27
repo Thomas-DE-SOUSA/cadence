@@ -17,6 +17,7 @@ interface Props {
     /** Catalogue admin: may add a race by its link. */
     canAdd: boolean;
     alerts: RaceAlert[];
+    syncTroubles: { name: string; level: 'WARNING' | 'FAILING'; problem: string }[];
 }
 
 function xsrfToken(): string {
@@ -35,7 +36,7 @@ function search(c: RaceSearchCriteria, origin: { lat: number; lon: number } | nu
 }
 
 /** Container of "Courses": the URL holds the search, the backend answers it. */
-export default function RaceSearch({ criteria, origin, races, canAdd, alerts }: Props) {
+export default function RaceSearch({ criteria, origin, races, canAdd, alerts, syncTroubles }: Props) {
     const [adding, setAdding] = useState<{ url: string; state: 'idle' | 'analysing' | 'done' | 'failed'; result: ExtractedRace | null; error?: string } | null>(
         null,
     );
@@ -118,6 +119,7 @@ export default function RaceSearch({ criteria, origin, races, canAdd, alerts }: 
                 onOpen={(editionId) => router.visit(`/races/${editionId}`)}
                 onOpenSources={() => router.visit('/races/sources')}
                 alerts={alerts}
+                syncTroubles={syncTroubles}
                 onOpenAlert={(a) => router.post(`/races/alerts/${a.id}/read`, {}, { onSuccess: () => router.visit(`/races/${a.raceId}/${a.date}`) })}
                 onDismissAlert={(a) => router.post(`/races/alerts/${a.id}/read`, {}, { preserveScroll: true, preserveState: true })}
                 onAddByUrl={canAdd ? () => setAdding({ url: '', state: 'idle', result: null }) : undefined}

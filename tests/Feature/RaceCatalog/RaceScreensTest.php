@@ -6,6 +6,8 @@ use Cadence\RaceCatalog\Application\Port\SyncRequests;
 use Cadence\RaceCatalog\Application\UseCase\RecordListing\RaceEventInput;
 use Cadence\RaceCatalog\Application\UseCase\RecordListing\RecordListingInput;
 use Cadence\RaceCatalog\Application\UseCase\RecordListing\RecordListingUseCase;
+use Cadence\RaceCatalog\Domain\Model\SyncRun;
+use Cadence\RaceCatalog\Domain\Port\SyncRunRepository;
 use Cadence\RaceCatalog\Infrastructure\Geo\GeoplateformeGeocoder;
 use Cadence\Shared\Clock\Clock;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -84,6 +86,27 @@ describe('Feature: Trailfinder screens', function (): void {
         config(['cadence.trailfinder.admins' => ['test@example.test']]);
         $this->post('/races/sync')->assertRedirect();
         expect(app(SyncRequests::class)->isPending())->toBeTrue();
+    });
+
+    it('flags a source that stopped feeding the catalogue, on the sources screen and for admins on the search', function (): void {
+        $run = static fn (string $id, string $source, string $status, string $at, int $read, ?string $error = null) => app(SyncRunRepository::class)->save(SyncRun::fromSnapshot([
+            'id' => $id, 'source' => $source, 'trigger' => 'NIGHTLY', 'status' => $status, 'started_at' => "{$at}T03:00:00+00:00", 'finished_at' => "{$at}T03:05:00+00:00",
+            'read' => $read, 'discovered' => 0, 'editions_added' => 0, 'revised' => 0, 'unchanged' => $read, 'rejected' => 0, 'rejections' => [], 'error' => $error,
+        ]));
+        foreach (['DATATOURISME', 'PROTIMING'] as $source) {
+            $run("{$source}-1", $source, 'SUCCEEDED', '2026-12-27', 80);
+        }
+        $run('k-1', 'KLIKEGO', 'FAILED', '2026-12-27', 0, 'HTTP 403');
+        $run('k-2', 'KLIKEGO', 'SUCCEEDED', '2026-12-25', 120);
+
+        $this->get('/races/sources')->assertInertia(fn (Assert $p) => $p
+            ->where('sources', fn ($sources) => collect($sources)->firstWhere('key', 'KLIKEGO')['health'] === 'FAILING'
+                && collect($sources)->firstWhere('key', 'KLIKEGO')['problems'] === ['La dernière passe a échoué : HTTP 403', 'Pas de passe réussie depuis 55 h.']
+                && collect($sources)->firstWhere('key', 'PROTIMING')['health'] === 'OK'));
+        $this->get('/races')->assertInertia(fn (Assert $p) => $p->where('syncTroubles', []));
+
+        config(['cadence.trailfinder.admins' => ['test@example.test']]);
+        $this->get('/races')->assertInertia(fn (Assert $p) => $p->where('syncTroubles', [['name' => 'Klikego', 'level' => 'FAILING', 'problem' => 'La dernière passe a échoué : HTTP 403']]));
     });
 
     it('runs a requested sync on the next scheduler tick, once', function (): void {

@@ -140,6 +140,9 @@ export interface SourceStatus {
     updated: number;
     errors: number;
     racesTotal: number;
+    /** Is the source still feeding the catalogue? */
+    health?: 'OK' | 'WARNING' | 'FAILING';
+    problems?: string[];
 }
 
 export interface SyncRunRow {

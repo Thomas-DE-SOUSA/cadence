@@ -85,6 +85,16 @@ export function RaceSourcesView(p: RaceSourcesViewProps) {
                     Prochaine synchro automatique : {p.nextRunLabel.toLowerCase()}
                 </p>
 
+                {p.sources.some((s) => s.health === 'FAILING') && (
+                    <p className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-sm font-semibold text-rose-700">
+                        Synchro à surveiller :{' '}
+                        {p.sources
+                            .filter((s) => s.health === 'FAILING')
+                            .map((s) => s.name)
+                            .join(', ')}{' '}
+                        ne nourrit plus le catalogue.
+                    </p>
+                )}
                 <StatRow className="grid-cols-3">
                     <Stat value={p.stats.races.toLocaleString('fr-FR')} label="courses" />
                     <Stat value={p.stats.upcoming.toLocaleString('fr-FR')} label="à venir" />
@@ -147,6 +157,15 @@ export function RaceSourcesView(p: RaceSourcesViewProps) {
                                     {s.errors > 0 && <span className="font-semibold text-rose-600">{s.errors} erreurs</span>}
                                     <span className="ml-auto font-semibold text-neutral-700">{s.racesTotal.toLocaleString('fr-FR')} courses</span>
                                 </div>
+                                {s.health && s.health !== 'OK' && (s.problems ?? []).length > 0 && (
+                                    <ul
+                                        className={`mt-2 space-y-0.5 rounded-lg px-2.5 py-1.5 text-xs ${s.health === 'FAILING' ? 'bg-rose-50 text-rose-700' : 'bg-amber-50 text-amber-800'}`}
+                                    >
+                                        {(s.problems ?? []).map((problem) => (
+                                            <li key={problem}>{problem}</li>
+                                        ))}
+                                    </ul>
+                                )}
                             </li>
                         ))}
                     </ul>

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Cadence\RaceCatalog\Infrastructure\Console;
 
+use Cadence\RaceCatalog\Infrastructure\Read\SyncHealthView;
 use Cadence\RaceCatalog\Application\UseCase\WatchFollowedRaces\WatchFollowedRacesUseCase;
 use Cadence\RaceCatalog\Application\Port\SyncRequests;
 use Cadence\RaceCatalog\Application\UseCase\SyncCatalog\SyncCatalogInput;
@@ -21,7 +22,7 @@ final class SyncRacesCommand extends Command
 
     protected $description = 'Synchronise the Trailfinder race catalogue from its sources';
 
-    public function handle(SyncCatalogUseCase $sync, SyncRequests $requests, WatchFollowedRacesUseCase $watch): int
+    public function handle(SyncCatalogUseCase $sync, SyncRequests $requests, WatchFollowedRacesUseCase $watch, SyncHealthView $health): int
     {
         $requested = (bool) $this->option('if-requested');
         if ($requested && ! $requests->take()) {
@@ -45,6 +46,9 @@ final class SyncRacesCommand extends Command
 
         // The catalogue is fresh: the followed races raise their alerts.
         $this->line(sprintf('Alerts raised: %d', $watch->execute()));
+        foreach ($health->troubles() as $h) {
+            $this->warn(sprintf('Health %s %s: %s', $h['key'], $h['level'], implode(' ', $h['problems'])));
+        }
 
         return in_array('FAILED', array_column($runs, 'status'), true) ? self::FAILURE : self::SUCCESS;
     }

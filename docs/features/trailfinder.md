@@ -251,3 +251,8 @@ Maquettes (2026-12-26) : **format téléphone d'abord** (iPhone 15), codes mobil
 - `WatchFollowedRacesUseCase` runs at the end of every `races:sync` (and `races:watch`); follows of past or vanished editions are dropped. A corrected edition date moves follows and alerts.
 - In-app only (no mail/push in Cadence): bell button on the race page, alerts strip on the search page (opening marks seen), red dot on the "Courses" tab (shared prop `raceAlerts`).
 - Tables `race_follows`, `race_alerts`.
+
+## Tranche 21 — Surveiller la synchro de nuit (2026-12-28)
+
+- `SourceHealth` (pure): from a source's last passes — FAILING when the last passes failed, no pass ever succeeded, none succeeded for 36 h, or the last pass read 0 listings while it usually reads some; WARNING when it reads less than half its usual median (≥ 10), rejects over 20 %, or never ran.
+- `SyncHealthView` feeds the sources screen (`health`, `problems` per source + a red banner), a "Synchro :" strip on the search screen for catalogue admins (`syncTroubles`), and `races:sync`'s output (`Health … FAILING: …`, in the scheduler log).

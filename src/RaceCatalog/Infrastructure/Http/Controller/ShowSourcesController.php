@@ -11,6 +11,7 @@ use Cadence\RaceCatalog\Domain\Port\RaceRepository;
 use Cadence\RaceCatalog\Domain\Port\RaceTrackRepository;
 use Cadence\RaceCatalog\Domain\Port\SyncRunRepository;
 use Cadence\RaceCatalog\Infrastructure\Read\RaceView;
+use Cadence\RaceCatalog\Infrastructure\Read\SyncHealthView;
 use Cadence\RaceCatalog\Infrastructure\Source\SyncZones;
 use Cadence\Shared\Clock\Clock;
 use DateTimeImmutable;
@@ -46,6 +47,7 @@ final class ShowSourcesController
         private readonly SyncRequests $requests,
         private readonly Clock $clock,
         private readonly Application $app,
+        private readonly SyncHealthView $health,
     ) {
     }
 
@@ -57,10 +59,11 @@ final class ShowSourcesController
         $refs = DB::table('race_source_refs')->select('source', DB::raw('count(*) as total'))->groupBy('source')->pluck('total', 'source');
         /** @var list<string> $zones */
         $zones = config('cadence.trailfinder.zones');
+        $health = array_column($this->health->bySource(), null, 'key');
 
         return Inertia::render('Races/Sources', [
             'now' => $now->format(DATE_ATOM),
-            'sources' => array_map(function (RaceSource $source) use ($runs, $refs, $now): array {
+            'sources' => array_map(function (RaceSource $source) use ($runs, $refs, $now, $health): array {
                 $last = array_values(array_filter($runs, static fn (array $r): bool => $r['source'] === $source->key()))[0] ?? null;
 
                 return [
@@ -75,6 +78,8 @@ final class ShowSourcesController
                     'updated' => $last['revised'] ?? 0,
                     'errors' => $last['rejected'] ?? 0,
                     'racesTotal' => (int) ($refs[$source->key()] ?? 0),
+                    'health' => $health[$source->key()]['level'] ?? 'OK',
+                    'problems' => $health[$source->key()]['problems'] ?? [],
                 ];
             }, iterator_to_array($this->app->tagged('race-catalog.sources'), false)),
             'runs' => array_map(fn (array $r): array => [

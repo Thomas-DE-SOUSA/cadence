@@ -26,6 +26,8 @@ export interface RaceSearchViewProps {
     alerts?: RaceAlert[];
     onOpenAlert?: (a: RaceAlert) => void;
     onDismissAlert?: (a: RaceAlert) => void;
+    /** Admins: sources that stopped feeding the catalogue. */
+    syncTroubles?: { name: string; level: 'WARNING' | 'FAILING'; problem: string }[];
 }
 
 const ICON_BTN = 'flex h-10 w-10 items-center justify-center rounded-full border border-neutral-200 bg-white text-neutral-700 active:bg-neutral-50';
@@ -84,6 +86,18 @@ export function RaceSearchView(p: RaceSearchViewProps) {
                         ))}
                     </div>
                 </div>
+                {(p.syncTroubles ?? []).length > 0 && (
+                    <button
+                        onClick={p.onOpenSources}
+                        className={`w-full cursor-pointer rounded-xl border px-3 py-1.5 text-left text-xs ${
+                            (p.syncTroubles ?? []).some((t) => t.level === 'FAILING')
+                                ? 'border-rose-200 bg-rose-50 text-rose-700'
+                                : 'border-amber-200 bg-amber-50 text-amber-800'
+                        }`}
+                    >
+                        <b>Synchro :</b> {(p.syncTroubles ?? []).map((t) => `${t.name} — ${t.problem}`).join(' · ')}
+                    </button>
+                )}
                 <RaceAlerts alerts={p.alerts ?? []} onOpen={p.onOpenAlert} onDismiss={p.onDismissAlert} />
                 <RaceFilterBar
                     originLabel={p.criteria.originLabel}

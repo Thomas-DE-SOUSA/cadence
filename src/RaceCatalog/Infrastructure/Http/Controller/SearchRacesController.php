@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Cadence\RaceCatalog\Infrastructure\Http\Controller;
 
 use Cadence\RaceCatalog\Infrastructure\Read\RaceAlertsView;
+use Cadence\RaceCatalog\Infrastructure\Read\SyncHealthView;
 use Cadence\RaceCatalog\Application\UseCase\SearchRaces\RaceResult;
 use Cadence\RaceCatalog\Application\UseCase\SearchRaces\SearchRacesUseCase;
 use Cadence\RaceCatalog\Domain\Port\ParticipationRepository;
@@ -27,6 +28,7 @@ final class SearchRacesController
         private readonly ParticipationRepository $participations,
         private readonly TenantContext $tenant,
         private readonly Clock $clock,
+        private readonly SyncHealthView $health,
     ) {
     }
 
@@ -47,6 +49,8 @@ final class SearchRacesController
             'today' => $this->clock->now()->format('Y-m-d'),
             'canAdd' => ShowSourcesController::isAdmin($request),
             'alerts' => RaceAlertsView::unread($tenant),
+            // Admins see when a source stopped feeding the catalogue.
+            'syncTroubles' => ShowSourcesController::isAdmin($request) ? array_map(static fn (array $h): array => ['name' => $h['name'], 'level' => $h['level'], 'problem' => $h['problems'][0] ?? ''], $this->health->troubles()) : [],
         ]);
     }
 }
