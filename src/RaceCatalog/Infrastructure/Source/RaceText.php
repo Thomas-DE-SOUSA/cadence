@@ -85,9 +85,22 @@ final class RaceText
     /** "D+ 1 250 m", "D+ : 640 m", "dénivelé positif de 320 m". */
     private const GAIN_BEFORE = '/(?:D\+|d[ée]nivel[ée]e?\s+positif)\s*(?::|=|de)?\s*(\d{1,2}[ .]\d{3}|\d{1,4})\s*(?:m|mètres|metres)\b/iu';
 
+    /** Right after a D+: "sur chaque tour", "par boucle", "/tour", "du circuit"… — a per-lap figure. */
+    private const PER_LAP = '/^\s*(?:\)?\s*)?(?:environ\s+)?(?:sur\s+|à\s+|pour\s+)?(?:chaque|par|le|du|de\s+la|\/)\s*(?:tour|boucle|circuit)\b/iu';
+
+    /** Right after an event distance: "- deux tours", "(2 boucles de 6km)", ": 3 tours". */
+    private const LAPS_AFTER = '/^\s*[-–:,(]?\s*(?:soit\s+|en\s+)?(\d{1,2}|un|une|deux|trois|quatre|cinq|six|sept|huit|neuf|dix)\s+(?:tours?|boucles?)\b/iu';
+
+    /** "boucle de 5 km", "tour de 2,5 km", "circuit de 5km". */
+    private const LAP_LENGTH = '/(?:tour|boucle|circuit)s?\s+de\s+(\d{1,2}(?:[.,]\d{1,3})?)\s?km\b/iu';
+
+    private const NUMBER_WORDS = ['un' => 1, 'une' => 1, 'deux' => 2, 'trois' => 3, 'quatre' => 4, 'cinq' => 5, 'six' => 6, 'sept' => 7, 'huit' => 8, 'neuf' => 9, 'dix' => 10];
+
     /**
      * The D+ of each event, read from a free-text description: a D+ belongs to
-     * the last event distance mentioned before it (or to the only event).
+     * the last event distance mentioned before it (or to the only event). A D+
+     * given per lap ("127 m de D+ sur chaque tour") is multiplied by each event's
+     * laps, read from the text ("10 km - deux tours", "boucle de 5 km").
      *
      * @param list<int> $distances the events' distances in metres
      *
@@ -97,22 +110,38 @@ final class RaceText
     {
         $text = (string) preg_replace('/\s+/u', ' ', str_replace("\u{00A0}", ' ', $text));
         $marks = [];
+        $kmMentions = [];
         if (preg_match_all('/(\d{1,3}(?:[.,]\d{1,3})?)\s?km\b/iu', $text, $km, PREG_OFFSET_CAPTURE) > 0) {
-            foreach ($km[1] as [$value, $at]) {
+            $kmMentions = $km[1];
+            foreach ($kmMentions as [$value, $at]) {
                 // Other distances (a hike, "boucles de 5 km"…) are kept too: a D+ after them is not an event's.
                 $marks[] = ['at' => $at, 'event' => self::eventNear((int) round((float) str_replace(',', '.', $value) * 1000), $distances)];
             }
         }
 
         $gains = [];
+        $perLap = null;
         foreach ([self::GAIN_AFTER, self::GAIN_BEFORE] as $pattern) {
             if (preg_match_all($pattern, $text, $m, PREG_OFFSET_CAPTURE) > 0) {
-                foreach ($m[1] as [$value, $at]) {
+                foreach ($m[1] as $i => [$value, $at]) {
+                    $end = $m[0][$i][1] + strlen($m[0][$i][0]);
+                    if (preg_match(self::PER_LAP, substr($text, $end, 40)) === 1) {
+                        $perLap ??= (int) preg_replace('/\D/', '', $value);
+
+                        continue;
+                    }
                     $gains[$at] = (int) preg_replace('/\D/', '', $value);
                 }
             }
         }
         ksort($gains);
+
+        $byLap = [];
+        if ($perLap !== null) {
+            foreach (self::lapsOf($text, $kmMentions, $distances) as $event => $laps) {
+                $byLap[$event] = $perLap * $laps;
+            }
+        }
 
         $found = [];
         foreach ($gains as $at => $gain) {
@@ -123,7 +152,46 @@ final class RaceText
             $found[$event] = $gain;
         }
 
-        return $found;
+        if ($byLap === []) {
+            return $found;
+        }
+        // An event's own D+ wins over the per-lap figure.
+        $all = array_filter($found + $byLap, static fn (int $gain, int $event): bool => $gain >= 10 && $gain <= $event / 1000 * self::MAX_GAIN_PER_KM, ARRAY_FILTER_USE_BOTH);
+        ksort($all);
+
+        return $all;
+    }
+
+    /**
+     * How many laps each event runs: said right after its distance ("10 km - deux
+     * tours"), else its distance over the lap length ("boucle de 5 km").
+     *
+     * @param list<array{0: string, 1: int}> $kmMentions "N km" captures (value, offset)
+     * @param list<int>                      $distances
+     *
+     * @return array<int, int> distance → laps
+     */
+    private static function lapsOf(string $text, array $kmMentions, array $distances): array
+    {
+        $laps = [];
+        foreach ($kmMentions as [$value, $at]) {
+            $event = self::eventNear((int) round((float) str_replace(',', '.', $value) * 1000), $distances);
+            $after = (string) preg_replace('/^\d{1,3}(?:[.,]\d{1,3})?\s?km/iu', '', substr($text, $at, 60));
+            if ($event !== null && ! isset($laps[$event]) && preg_match(self::LAPS_AFTER, $after, $n) === 1) {
+                $laps[$event] = self::NUMBER_WORDS[mb_strtolower($n[1])] ?? (int) $n[1];
+            }
+        }
+        if (preg_match(self::LAP_LENGTH, $text, $l) === 1) {
+            $lap = (int) round((float) str_replace(',', '.', $l[1]) * 1000);
+            foreach ($distances as $d) {
+                $n = (int) round($d / max(1, $lap));
+                if (! isset($laps[$d]) && $n >= 1 && abs($n * $lap - $d) <= $d * 0.03) {
+                    $laps[$d] = $n;
+                }
+            }
+        }
+
+        return array_filter($laps, static fn (int $n): bool => $n >= 1 && $n <= 20);
     }
 
     /**

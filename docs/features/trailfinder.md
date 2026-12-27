@@ -188,3 +188,9 @@ Maquettes (2026-12-26) : **format téléphone d'abord** (iPhone 15), codes mobil
 
 - `DELETE /races/{raceId}/{date}/tracks/{event}` (catalogue admins only): removes the official GPX of one event, found within `RaceTrack::SAME_EVENT_TOLERANCE` (3%) of its distance, so a track still goes once a source has rounded the event. The event's D+ goes back to the sources'.
 - Race page: "Supprimer le tracé" under the GPX button, with a confirmation.
+
+## Tranche 10 — D+ par boucle (2026-12-27)
+
+- `RaceText::elevationGains()` recognises a D+ given per lap ("127 m de D+ sur chaque tour", "par boucle", "/tour") and multiplies it by each event's laps: said right after its distance ("10 km - deux tours", "12 km (2 boucles…)"), else its distance over the lap length ("boucle de 7 km"). An event's own D+ wins over the per-lap figure; laps unknown → nothing.
+- Checked on 40 real Klikego descriptions: only Rurban Noz changes (5 km 127 m, 10 km 254 m), no regression.
+- A D+ already in the catalogue is kept by merges (`RaceEvent::completedBy`), so a wrong figure saved before this change must be cleared once for the sync to refill it.

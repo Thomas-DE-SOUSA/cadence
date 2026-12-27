@@ -28,3 +28,22 @@ describe('Reading the D+ of each event in a race description', function (): void
             ->and(RaceText::elevationGains('Aucun dénivelé à signaler sur ce 10 km', [10000]))->toBe([]);
     });
 });
+
+describe('A D+ given per lap', function (): void {
+    it('multiplies it by the laps of each event', function (string $text, array $distances, array $expected): void {
+        expect(RaceText::elevationGains($text, $distances))->toBe($expected);
+    })->with([
+        'laps said after each distance (real Klikego page)' => [
+            "Deux courses de 5 et 10 km pour cette troisième édition. NB : les amoureux de dénivelés seront comblés avec 127 mètres de D+ sur chaque tour (254 m sur 10 Km). Départ 18h00 : 5 km - un tour de cricuit\nDépart 19h15 : 10 km - deux tours de circuits",
+            [5000, 10000],
+            [5000 => 127, 10000 => 254],
+        ],
+        'lap length' => ['Le trail se court sur une boucle de 7 km (180 m D+ par boucle) : 7 km, 14 km ou 21 km.', [7000, 14000, 21000], [7000 => 180, 14000 => 360, 21000 => 540]],
+        'figures in digits' => ['Le 15 km (3 boucles) affiche 90 m de dénivelé positif /tour.', [15000], [15000 => 270]],
+        'an event whose own D+ is also given keeps it' => ['10 km : 2 tours, 20 km : 4 tours. 60 m D+ par tour. Le 20 km : 250 m D+ au total.', [10000, 20000], [10000 => 120, 20000 => 250]],
+    ]);
+
+    it('gives nothing when the laps are unknown', function (): void {
+        expect(RaceText::elevationGains('Course de 10 km, 60 m D+ par tour.', [10000]))->toBe([]);
+    });
+});
