@@ -14,6 +14,8 @@ final readonly class ProgramDay
         public ?string $targetRaceDate,
         public ?float $targetVdot,
         public PlannedDay $day,
+        /** The target race's course read like a coach (terrain, climbs, what it asks of training); empty when not catalogued. */
+        public string $courseBrief = '',
     ) {
     }
 }

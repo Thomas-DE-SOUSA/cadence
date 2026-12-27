@@ -16,6 +16,8 @@ final readonly class CoachContext
         public string $recentSummary,
         public PlannedDay $day,
         public string $analysis = '',
+        /** The target race's course read like a coach (terrain, climbs, what it asks of training); empty when not catalogued. */
+        public string $courseBrief = '',
     ) {
     }
 }

@@ -59,6 +59,7 @@ final readonly class CoachTurnService
             $this->summariseRecent($this->history->recentFor($tenant)),
             $programDay->day,
             $this->history->analysisFor($tenant),
+            $programDay->courseBrief,
         );
 
         return new CoachTurn($conversation->id(), $coachContext, $conversation->messages());

@@ -27,6 +27,10 @@ final class WeeklyCoachRequestBuilder
             "# La semaine — muscu\n".$this->strengthBlock($context->strength),
             $this->rules(),
         ];
+        if (trim($context->courseBrief) !== '') {
+            // Before the rules: the course frames how the week is judged.
+            array_splice($sections, 2, 0, ["# Le parcours de la course visée — juge la semaine au regard de CE terrain (D+, montées, descentes)\n".$this->plain($context->courseBrief)]);
+        }
 
         return implode("\n\n", $sections);
     }

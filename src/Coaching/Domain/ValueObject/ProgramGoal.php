@@ -12,6 +12,8 @@ final readonly class ProgramGoal
         public string $goal,
         public string $targetRaceName,
         public ?string $targetRaceDate,
+        /** The target race's course read like a coach (terrain, climbs, what it asks of training); empty when not catalogued. */
+        public string $courseBrief = '',
     ) {
     }
 }

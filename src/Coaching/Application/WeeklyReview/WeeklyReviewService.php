@@ -87,6 +87,7 @@ final readonly class WeeklyReviewService
             $this->history->analysisFor($tenant),
             $this->summariseRecent($this->history->recentFor($tenant)),
             $this->strength->weekSummary($tenant, $anchor),
+            $goal === null ? '' : $goal->courseBrief,
         );
     }
 

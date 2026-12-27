@@ -113,3 +113,32 @@ describe('Feature: weekly coach prompt', function (): void {
         ]);
     });
 });
+
+describe('Feature: the coaches know the course of the target race', function (): void {
+    it('puts the course in the weekly review, before the mission', function (): void {
+        $strength = new StrengthWeekSummary('2026-08-31', '2026-09-06', 1, 3, 100.0, 0, 0, 0.0, 1, [], null, null);
+        $base = reviewContext($strength);
+        $context = new WeeklyReviewContext($base->weekStart, $base->weekEnd, $base->goal, 'Trail de Lorette', '2027-03-21', null, $base->runningAnalysis, $base->recentRunsSummary, $strength,
+            "Trail de Lorette — 21 km : 22,7 km, 1835 m D+ (81 m/km), trail\n- Montées continues de 15 à 30 min");
+
+        $system = (new WeeklyCoachRequestBuilder(new CoachingKnowledge()))->system($context);
+
+        expect($system)->toContain("# Le parcours de la course visée")->toContain('1835 m D+ (81 m/km)')
+            ->and(strpos($system, '# Le parcours'))->toBeLessThan(strpos($system, 'Ta mission'));
+    });
+
+    it('leaves the parcours out when the race is not catalogued', function (): void {
+        $system = (new WeeklyCoachRequestBuilder(new CoachingKnowledge()))->system(reviewContext(new StrengthWeekSummary('2026-08-31', '2026-09-06', 1, 3, 100.0, 0, 0, 0.0, 1, [], null, null)));
+
+        expect($system)->not->toContain('# Le parcours');
+    });
+
+    it('puts the course in the daily coach too', function (): void {
+        $day = new Cadence\Coaching\Domain\ValueObject\PlannedDay('2027-02-01', 'LONG', 'Sortie longue', '1h45 vallonné', 20000, null, null, null);
+        $context = new Cadence\Coaching\Domain\ValueObject\CoachContext('Finir Lorette', 'Trail de Lorette', '2027-03-21', null, null, '', $day, '', "Trail de Lorette — 21 km : 1835 m D+\n- Marche rapide en pente raide : un kilomètre à 27 %.");
+
+        $system = (new Cadence\Coaching\Infrastructure\Ai\CoachRequestBuilder(new CoachingKnowledge()))->system($context);
+
+        expect($system)->toContain('# Le parcours de la course visée')->toContain('un kilomètre à 27 %');
+    });
+});

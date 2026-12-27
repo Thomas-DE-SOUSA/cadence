@@ -7,7 +7,9 @@ namespace Cadence\Coaching\Infrastructure\Provider;
 use Cadence\Coaching\Domain\Port\AthleteGoalProvider;
 use Cadence\Coaching\Domain\ValueObject\ProgramGoal;
 use Cadence\Shared\Domain\TenantId;
+use Cadence\Training\Domain\Port\RaceCourseProvider;
 use Cadence\Training\Domain\Port\TrainingProgramRepository;
+use Cadence\Training\Domain\Service\CourseReading;
 
 /**
  * Reads the current running goal from the Training context: the most recently
@@ -15,7 +17,7 @@ use Cadence\Training\Domain\Port\TrainingProgramRepository;
  */
 final readonly class TrainingGoalProvider implements AthleteGoalProvider
 {
-    public function __construct(private TrainingProgramRepository $programs)
+    public function __construct(private TrainingProgramRepository $programs, private RaceCourseProvider $courses)
     {
     }
 
@@ -27,12 +29,14 @@ final readonly class TrainingGoalProvider implements AthleteGoalProvider
         }
 
         $snapshot = $programs[0]->toSnapshot();
+        $course = $this->courses->forProgram($snapshot['id'], $tenant);
 
         return new ProgramGoal(
             $snapshot['name'],
             $snapshot['goal'],
             $snapshot['target_race_name'],
             $snapshot['target_race_date'],
+            $course !== null ? CourseReading::brief($course) : '',
         );
     }
 }

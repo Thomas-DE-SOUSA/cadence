@@ -22,6 +22,8 @@ final readonly class WeeklyReviewContext
         public string $runningAnalysis,
         public string $recentRunsSummary,
         public StrengthWeekSummary $strength,
+        /** The target race's course read like a coach (terrain, climbs, what it asks of training); empty when not catalogued. */
+        public string $courseBrief = '',
     ) {
     }
 }

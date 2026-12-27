@@ -25,6 +25,10 @@ final class CoachRequestBuilder
             "# L'athlète et l'objectif\n".$this->athleteBlock($context),
         ];
 
+        if (trim($context->courseBrief) !== '') {
+            $sections[] = "# Le parcours de la course visée — juge et propose en fonction de CE terrain (D+, montées, descentes)\n".$context->courseBrief;
+        }
+
         if (trim($context->analysis) !== '') {
             $sections[] = "# Analyse récente (garde-la en tête, et sers toujours l'objectif)\n".$context->analysis;
         }

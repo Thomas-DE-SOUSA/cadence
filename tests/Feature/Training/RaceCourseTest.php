@@ -140,3 +140,14 @@ describe('Feature: Pointing an existing program at a catalogued race', function 
         $this->patch("/program/{$this->programId}/race", ['race_name' => 'Trail des Crêtes', 'race_date' => '2027-04-11', 'event_meters' => 12000])->assertNotFound();
     });
 });
+
+describe('Feature: The coaches read the course of the target race', function (): void {
+    it('gives the weekly coach the course of the current program\'s race', function (): void {
+        ($this->objective)('25 km')->assertRedirect();
+        $tenant = Cadence\Shared\Domain\TenantId::fromString((string) TrainingProgramModel::query()->value('tenant_id'));
+
+        $goal = app(Cadence\Coaching\Domain\Port\AthleteGoalProvider::class)->currentGoal($tenant);
+
+        expect($goal?->courseBrief)->toStartWith('Trail des Crêtes — 25 km : 25 km, 1100 m D+');
+    });
+});

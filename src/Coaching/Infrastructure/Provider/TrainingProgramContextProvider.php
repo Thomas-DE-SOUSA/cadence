@@ -12,6 +12,8 @@ use Cadence\Coaching\Domain\ValueObject\ProgramDay;
 use Cadence\Shared\Domain\TenantId;
 use Cadence\Training\Domain\Enum\ObjectiveType;
 use Cadence\Training\Domain\Port\CycleRepository;
+use Cadence\Training\Domain\Port\RaceCourseProvider;
+use Cadence\Training\Domain\Service\CourseReading;
 use Cadence\Training\Domain\Port\TrainingProgramRepository;
 use Cadence\Training\Domain\ValueObject\CycleId;
 use Cadence\Training\Domain\ValueObject\ProgramId;
@@ -22,6 +24,7 @@ final class TrainingProgramContextProvider implements ProgramContextProvider
         private readonly TrainingProgramRepository $programs,
         private readonly CycleRepository $cycles,
         private readonly VdotCalculator $vdot,
+        private readonly RaceCourseProvider $courses,
     ) {
     }
 
@@ -76,7 +79,15 @@ final class TrainingProgramContextProvider implements ProgramContextProvider
             $snapshot['target_race_date'],
             $targetVdot !== null ? round($targetVdot, 1) : null,
             $day,
+            $this->courseBrief($programId, $tenant),
         );
+    }
+
+    private function courseBrief(string $programId, TenantId $tenant): string
+    {
+        $course = $this->courses->forProgram($programId, $tenant);
+
+        return $course !== null ? CourseReading::brief($course) : '';
     }
 
     private function actualSummary(TenantId $tenant, string $date, ?string $activityId): ?string

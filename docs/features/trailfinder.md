@@ -226,3 +226,8 @@ Maquettes (2026-12-26) : **format téléphone d'abord** (iPhone 15), codes mobil
 - `TrainingProgram::targetRace()` (event `program.race-targeted`; an end date that was the race day follows the race). PATCH `/program/{id}/race`.
 - GET `/races/find?q=`: upcoming catalogued races by name or town, with their events (D+ of an attached GPX first).
 - Program Profil tab: "Choisir la course" / "Changer de course" bottom sheet.
+
+## Tranche 16 — Le coach connaît le parcours (2026-12-28)
+
+- `ProgramDay`, `ProgramGoal`, `CoachContext`, `WeeklyReviewContext` carry `courseBrief` (`CourseReading::brief`), read through Training's `RaceCourseProvider`.
+- The daily coach and the weekly review prompts get a "Le parcours de la course visée" section when the program targets a catalogued race.
