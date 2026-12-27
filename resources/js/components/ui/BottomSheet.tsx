@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import type { ReactNode } from 'react';
 
 interface Props {
@@ -28,7 +29,9 @@ export function BottomSheet({ open, title, onClose, action, footer, children }: 
 
     if (!open) return null;
 
-    return (
+    // Portalled to <body>: inside the page's fixed content area, the sheet would sit
+    // under the mobile tab bar (its own stacking context), hiding the footer's buttons.
+    return createPortal(
         <div className="fixed inset-0 z-50 flex items-end justify-center">
             <div className="absolute inset-0 bg-neutral-900/40 backdrop-blur-[2px]" onClick={onClose} />
             <div
@@ -61,6 +64,7 @@ export function BottomSheet({ open, title, onClose, action, footer, children }: 
                     </div>
                 )}
             </div>
-        </div>
+        </div>,
+        document.body,
     );
 }
