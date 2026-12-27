@@ -43,7 +43,7 @@ beforeEach(function (): void {
     $this->sync = fn (RecordListingInput $l) => (new RecordListingUseCase($this->races, new FixedIdGenerator([CORRECTED_RACE]), $this->clock, new RecordingEventPublisher(), new RecordingAuditTrail()))->execute($l);
     ($this->sync)(klikegoVilaine());
     $this->correct = fn (CorrectRaceInput $in) => (new CorrectRaceUseCase(
-        $this->races, new StubGeocoder(['Muzillac' => [47.5536, -2.4806], 'Ambon' => [47.5531, -2.5567]]), $this->tracks, $this->participations, $this->clock, $this->publisher, new RecordingAuditTrail(),
+        $this->races, new StubGeocoder(['Muzillac' => [47.5536, -2.4806], 'Ambon' => [47.5531, -2.5567]]), $this->tracks, $this->participations, $this->clock, $this->publisher, new RecordingAuditTrail(), new \Tests\Support\Fakes\InMemoryRaceFollowRepository(),
     ))->execute($in);
     $this->race = fn () => $this->races->ofId(RaceId::fromString(CORRECTED_RACE));
 });

@@ -83,6 +83,8 @@ export interface RaceEventDetail extends RaceEventSummary {
 
 export interface RaceDetail {
     raceId: string;
+    /** The athlete follows this edition (alerts). */
+    followed?: boolean;
     editionId: string;
     name: string;
     date: string;

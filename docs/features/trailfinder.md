@@ -244,3 +244,10 @@ Maquettes (2026-12-26) : **format téléphone d'abord** (iPhone 15), codes mobil
 ## Tranche 19 — Pas de « D+ inconnu » sur route (2026-12-28)
 
 - A road event without D+ shows "Route" (race page) or just its distance (objective and add-by-link sheets); only trail, cross and ultra events show the "—" of a missing D+ (`gainMissingMatters`, `eventFigures`).
+
+## Tranche 20 — Suivre une course : alertes (2026-12-28)
+
+- `RaceFollow` (tenant, edition): remembers the last registration status seen; `watch()` raises REGISTRATION_OPENED (not open → open), REGISTRATION_CLOSED (open → full/closed), RACE_SOON (once, ≤ 21 days; not when followed already that close). UNKNOWN changes nothing.
+- `WatchFollowedRacesUseCase` runs at the end of every `races:sync` (and `races:watch`); follows of past or vanished editions are dropped. A corrected edition date moves follows and alerts.
+- In-app only (no mail/push in Cadence): bell button on the race page, alerts strip on the search page (opening marks seen), red dot on the "Courses" tab (shared prop `raceAlerts`).
+- Tables `race_follows`, `race_alerts`.

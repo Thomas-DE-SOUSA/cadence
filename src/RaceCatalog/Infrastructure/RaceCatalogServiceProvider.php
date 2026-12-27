@@ -68,6 +68,8 @@ final class RaceCatalogServiceProvider extends ServiceProvider
         $this->app->bind(RaceTrackRepository::class, EloquentRaceTrackRepository::class);
         $this->app->bind(ElevationLookup::class, GeoplateformeElevation::class);
         $this->app->bind(ParticipationRepository::class, EloquentParticipationRepository::class);
+        $this->app->bind(\Cadence\RaceCatalog\Domain\Port\RaceFollowRepository::class, \Cadence\RaceCatalog\Infrastructure\Persistence\Eloquent\EloquentRaceFollowRepository::class);
+        $this->app->bind(\Cadence\RaceCatalog\Domain\Port\RaceAlertRepository::class, \Cadence\RaceCatalog\Infrastructure\Persistence\Eloquent\EloquentRaceAlertRepository::class);
         $this->app->bind(AthleteRuns::class, ActivityAthleteRuns::class);
         $this->app->bind(RacePageReader::class, HttpRacePageReader::class);
         $this->app->bind(TrackLinkReader::class, HttpTrackLinkReader::class);
@@ -93,7 +95,7 @@ final class RaceCatalogServiceProvider extends ServiceProvider
     public function boot(): void
     {
         if ($this->app->runningInConsole()) {
-            $this->commands([SyncRacesCommand::class, TidyCityNamesCommand::class]);
+            $this->commands([SyncRacesCommand::class, TidyCityNamesCommand::class, \Cadence\RaceCatalog\Infrastructure\Console\WatchFollowedRacesCommand::class]);
         }
 
         $this->callAfterResolving(Schedule::class, function (Schedule $schedule): void {
@@ -104,6 +106,7 @@ final class RaceCatalogServiceProvider extends ServiceProvider
         Route::middleware(['web', 'auth'])->prefix('races')->group(function (): void {
             Route::get('/', SearchRacesController::class)->name('races.index');
             Route::get('/places', SuggestPlacesController::class)->name('races.places');
+            Route::post('/alerts/{alertId}/read', [\Cadence\RaceCatalog\Infrastructure\Http\Controller\FollowRaceController::class, 'read'])->name('races.alerts.read');
             Route::get('/find', \Cadence\RaceCatalog\Infrastructure\Http\Controller\FindRacesController::class)->name('races.find');
             Route::get('/sources', ShowSourcesController::class)->name('races.sources');
             Route::post('/sync', RequestSyncController::class)->name('races.sync');
@@ -111,6 +114,8 @@ final class RaceCatalogServiceProvider extends ServiceProvider
             Route::post('/link', [AddRaceByLinkController::class, 'store'])->name('races.link.store');
             Route::post('/{raceId}/{date}/participation', [RecordParticipationController::class, 'store'])->where('date', '\\d{4}-\\d{2}-\\d{2}')->name('races.participation.store');
             Route::delete('/{raceId}/{date}/participation', [RecordParticipationController::class, 'destroy'])->where('date', '\\d{4}-\\d{2}-\\d{2}')->name('races.participation.destroy');
+            Route::post('/{raceId}/{date}/follow', [\Cadence\RaceCatalog\Infrastructure\Http\Controller\FollowRaceController::class, 'follow'])->where('date', '\d{4}-\d{2}-\d{2}')->name('races.follow');
+            Route::delete('/{raceId}/{date}/follow', [\Cadence\RaceCatalog\Infrastructure\Http\Controller\FollowRaceController::class, 'unfollow'])->where('date', '\d{4}-\d{2}-\d{2}')->name('races.unfollow');
             Route::post('/{raceId}/{date}/tracks', AttachTrackController::class)->where('date', '\\d{4}-\\d{2}-\\d{2}')->name('races.tracks.attach');
             Route::post('/{raceId}/{date}/tracks/link', AttachTrackFromLinkController::class)->where('date', '\d{4}-\d{2}-\d{2}')->name('races.tracks.link');
             Route::delete('/{raceId}/{date}/tracks/{event}', RemoveTrackController::class)->where(['date' => '\d{4}-\d{2}-\d{2}', 'event' => '\d+'])->name('races.tracks.remove');

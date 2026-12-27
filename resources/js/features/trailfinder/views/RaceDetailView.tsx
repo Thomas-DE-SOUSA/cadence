@@ -1,4 +1,19 @@
-import { ArrowLeft, CalendarDays, CalendarRange, ExternalLink, FileUp, Flag, Link2, MapPin, Pencil, Target, Ticket, Trash2 } from 'lucide-react';
+import {
+    ArrowLeft,
+    Bell,
+    BellRing,
+    CalendarDays,
+    CalendarRange,
+    ExternalLink,
+    FileUp,
+    Flag,
+    Link2,
+    MapPin,
+    Pencil,
+    Target,
+    Ticket,
+    Trash2,
+} from 'lucide-react';
 import { RaceKindBadge, RegistrationBadge, TargetedBadge } from '../components/Badges';
 import { PastRunsNote } from '../components/PastRunsNote';
 import { ElevationProfile } from '../components/ElevationProfile';
@@ -19,6 +34,8 @@ export interface RaceDetailViewProps {
     onTarget?: () => void;
     /** The race is already my objective: open its training program (Programme tab). */
     onOpenProgram?: () => void;
+    /** "Suivre": alerts when registration opens or closes, and three weeks before. Upcoming races only. */
+    onToggleFollow?: () => void;
     onParticipate?: (editionId: string) => void;
     onCorrect?: () => void;
     onOpenEdition?: (editionId: string) => void;
@@ -147,6 +164,17 @@ export function RaceDetailView(p: RaceDetailViewProps) {
                                     className="flex h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-brand-500 text-base font-bold text-white"
                                 >
                                     <Target size={18} /> Mon objectif
+                                </button>
+                            )}
+                            {p.onToggleFollow && !r.isPast && (
+                                <button
+                                    onClick={p.onToggleFollow}
+                                    aria-pressed={r.followed === true}
+                                    aria-label={r.followed ? 'Ne plus suivre' : 'Suivre'}
+                                    title={r.followed ? 'Ne plus suivre cette course' : "Suivre : alerte à l'ouverture des inscriptions et 3 semaines avant"}
+                                    className={`flex h-12 w-12 shrink-0 cursor-pointer items-center justify-center rounded-xl border ${r.followed ? 'border-brand-500 bg-brand-50 text-brand-600' : 'border-neutral-200 text-neutral-600'}`}
+                                >
+                                    {r.followed ? <BellRing size={18} /> : <Bell size={18} />}
                                 </button>
                             )}
                             {canRegister && (

@@ -119,6 +119,12 @@ export function AppLayout({ children, fullBleed = false }: { children: ReactNode
     const flashError = flashProps?.error;
     const athlete = page.props.topbar as AthleteSummary | null;
     const user = (page.props.auth as { user?: AuthUser | null } | undefined)?.user ?? null;
+    // Unseen alerts of followed races: a dot on the "Courses" tab.
+    const raceAlerts = (page.props.raceAlerts as number | undefined) ?? 0;
+    const dot = (href: string) =>
+        href === '/races' && raceAlerts > 0 ? (
+            <span aria-label={`${raceAlerts} alerte(s)`} className="absolute right-1.5 top-1 h-2 w-2 rounded-full bg-rose-500" />
+        ) : null;
     const [themeOpen, setThemeOpen] = useState(false);
 
     // Two worlds: the running side (Cadence, green) and the strength side
@@ -189,6 +195,7 @@ export function AppLayout({ children, fullBleed = false }: { children: ReactNode
                                 >
                                     <Icon size={17} className={active ? 'text-brand-500' : 'text-neutral-400 group-hover:text-neutral-600'} />
                                     <span className="hidden whitespace-nowrap lg:inline">{label}</span>
+                                    {dot(href)}
                                 </Link>
                             );
                         })}
@@ -228,12 +235,13 @@ export function AppLayout({ children, fullBleed = false }: { children: ReactNode
                             <Link
                                 key={href}
                                 href={href}
-                                className={`flex min-w-0 flex-1 flex-col items-center gap-0.5 py-2 text-[10px] font-medium transition-colors ${
+                                className={`relative flex min-w-0 flex-1 flex-col items-center gap-0.5 py-2 text-[10px] font-medium transition-colors ${
                                     active ? 'text-brand-600' : 'text-neutral-400'
                                 }`}
                             >
                                 <Icon size={20} className="shrink-0" />
                                 <span className="max-w-full truncate">{label.split(' ')[0]}</span>
+                                {dot(href)}
                             </Link>
                         );
                     })}

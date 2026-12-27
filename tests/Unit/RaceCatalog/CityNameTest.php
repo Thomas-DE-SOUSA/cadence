@@ -60,7 +60,7 @@ describe('Feature: Tidying the towns of the catalogue', function (): void {
     });
 
     it('leaves a town corrected by hand alone', function (): void {
-        (new CorrectRaceUseCase($this->races, new StubGeocoder(['St brieuc' => [48.51, -2.76]]), new InMemoryRaceTrackRepository(), new InMemoryParticipationRepository(), $this->clock, new RecordingEventPublisher(), new RecordingAuditTrail()))
+        (new CorrectRaceUseCase($this->races, new StubGeocoder(['St brieuc' => [48.51, -2.76]]), new InMemoryRaceTrackRepository(), new InMemoryParticipationRepository(), $this->clock, new RecordingEventPublisher(), new RecordingAuditTrail(), new \Tests\Support\Fakes\InMemoryRaceFollowRepository()))
             ->execute(new CorrectRaceInput('01900000-0000-7000-8000-0000000000e1', '2027', ['city' => 'St brieuc'], [], null));
 
         expect(($this->tidy)())->toBe([]);

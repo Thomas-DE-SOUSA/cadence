@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Middleware;
 
 use Cadence\Athlete\Domain\Port\AthleteRepository;
+use Cadence\RaceCatalog\Domain\Port\RaceAlertRepository;
 use Cadence\Athlete\Infrastructure\Read\TopbarSummary;
 use Cadence\Shared\Application\TenantContext;
 use Cadence\Shared\Clock\Clock;
@@ -29,6 +30,8 @@ final class HandleInertiaRequests extends Middleware
             'app' => ['name' => 'Cadence'],
             'auth' => ['user' => $this->authUser($request)],
             'topbar' => fn (): ?array => $this->athleteSummary(),
+            // Unseen alerts of followed races: a dot on the "Courses" tab.
+            'raceAlerts' => fn (): int => $request->user() === null ? 0 : $this->raceAlerts(),
             'flash' => [
                 'status' => fn (): ?string => $request->session()->get('status'),
                 'error' => fn (): ?string => $request->session()->get('error'),
@@ -71,6 +74,15 @@ final class HandleInertiaRequests extends Middleware
             );
         } catch (Throwable) {
             return null;
+        }
+    }
+
+    private function raceAlerts(): int
+    {
+        try {
+            return app(RaceAlertRepository::class)->unreadCount(app(TenantContext::class)->current());
+        } catch (Throwable) {
+            return 0; // never break a page for a badge
         }
     }
 }

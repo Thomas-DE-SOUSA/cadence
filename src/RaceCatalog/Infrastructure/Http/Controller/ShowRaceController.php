@@ -8,6 +8,7 @@ use Cadence\RaceCatalog\Application\Port\AthleteRuns;
 use Cadence\RaceCatalog\Domain\Model\Edition;
 use Cadence\RaceCatalog\Domain\Model\Participation;
 use Cadence\RaceCatalog\Domain\Port\ParticipationRepository;
+use Cadence\RaceCatalog\Domain\Port\RaceFollowRepository;
 use Cadence\RaceCatalog\Domain\Port\RaceRepository;
 use Cadence\RaceCatalog\Domain\Port\RaceTrackRepository;
 use Cadence\RaceCatalog\Domain\ValueObject\RaceId;
@@ -30,6 +31,7 @@ final class ShowRaceController
         private readonly TrainingRaceTargets $targets,
         private readonly TenantContext $tenant,
         private readonly Clock $clock,
+        private readonly RaceFollowRepository $follows,
     ) {
     }
 
@@ -51,16 +53,19 @@ final class ShowRaceController
         $candidates = $edition->isPastOn($today) && ! isset($runs[$date]) ? $this->athleteRuns->around($tenant, $date, Participation::MAX_DAYS_FROM_RACE) : [];
 
         return Inertia::render('Races/Show', [
-            'race' => RaceView::detail(
-                $race,
-                $edition,
-                $today,
-                $this->targets->forTenant($tenant),
-                $this->tracks->ofEdition($raceId, $date),
-                ShowSourcesController::isAdmin($request),
-                $runs,
-                $candidates,
-            ),
+            'race' => [
+                ...RaceView::detail(
+                    $race,
+                    $edition,
+                    $today,
+                    $this->targets->forTenant($tenant),
+                    $this->tracks->ofEdition($raceId, $date),
+                    ShowSourcesController::isAdmin($request),
+                    $runs,
+                    $candidates,
+                ),
+                'followed' => $this->follows->of($tenant, $raceId, $date) !== null,
+            ],
             'today' => $this->clock->now()->format('Y-m-d'),
         ]);
     }

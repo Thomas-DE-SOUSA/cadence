@@ -1,4 +1,5 @@
 import { ChevronRight, Link2, List, Map as MapIcon, RefreshCw, Search, X } from 'lucide-react';
+import { type RaceAlert, RaceAlerts } from '../components/RaceAlerts';
 import { RaceCard } from '../components/RaceCard';
 import { RaceCardList } from '../components/RaceCardList';
 import { RaceFilterBar, type FilterChip } from '../components/RaceFilterBar';
@@ -21,6 +22,10 @@ export interface RaceSearchViewProps {
     onOpen?: (editionId: string) => void;
     onAddByUrl?: () => void;
     onOpenSources?: () => void;
+    /** Unseen alerts of followed races. */
+    alerts?: RaceAlert[];
+    onOpenAlert?: (a: RaceAlert) => void;
+    onDismissAlert?: (a: RaceAlert) => void;
 }
 
 const ICON_BTN = 'flex h-10 w-10 items-center justify-center rounded-full border border-neutral-200 bg-white text-neutral-700 active:bg-neutral-50';
@@ -79,6 +84,7 @@ export function RaceSearchView(p: RaceSearchViewProps) {
                         ))}
                     </div>
                 </div>
+                <RaceAlerts alerts={p.alerts ?? []} onOpen={p.onOpenAlert} onDismiss={p.onDismissAlert} />
                 <RaceFilterBar
                     originLabel={p.criteria.originLabel}
                     radiusKm={p.criteria.radiusKm}

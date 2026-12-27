@@ -13,6 +13,7 @@ use Cadence\RaceCatalog\Domain\Exception\RaceCatalogErrorCode;
 use Cadence\RaceCatalog\Domain\Model\Edition;
 use Cadence\RaceCatalog\Domain\Model\RaceEvent;
 use Cadence\RaceCatalog\Domain\Port\ParticipationRepository;
+use Cadence\RaceCatalog\Domain\Port\RaceFollowRepository;
 use Cadence\RaceCatalog\Domain\Port\RaceRepository;
 use Cadence\RaceCatalog\Domain\Port\RaceTrackRepository;
 use Cadence\RaceCatalog\Domain\Service\CityName;
@@ -35,6 +36,7 @@ final readonly class CorrectRaceUseCase
         private Clock $clock,
         private EventPublisher $eventPublisher,
         private AuditTrail $auditTrail,
+        private RaceFollowRepository $follows,
     ) {
     }
 
@@ -66,6 +68,7 @@ final readonly class CorrectRaceUseCase
         if ($before !== null && $after !== null && $before->date !== $after->date) {
             $this->tracks->moveEdition($input->raceId, $before->date, $after->date);
             $this->participations->moveEdition($input->raceId, $before->date, $after->date);
+            $this->follows->moveEdition($input->raceId, $before->date, $after->date);
         }
         $this->eventPublisher->publish($events);
         $this->auditTrail->record($events[0]->name(), CatalogScope::tenant(), $input->raceId, $race->toSnapshot(), $now);

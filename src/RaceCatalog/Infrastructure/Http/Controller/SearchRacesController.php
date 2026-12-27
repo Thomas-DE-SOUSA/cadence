@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Cadence\RaceCatalog\Infrastructure\Http\Controller;
 
+use Cadence\RaceCatalog\Infrastructure\Read\RaceAlertsView;
 use Cadence\RaceCatalog\Application\UseCase\SearchRaces\RaceResult;
 use Cadence\RaceCatalog\Application\UseCase\SearchRaces\SearchRacesUseCase;
 use Cadence\RaceCatalog\Domain\Port\ParticipationRepository;
@@ -45,6 +46,7 @@ final class SearchRacesController
             'races' => $races,
             'today' => $this->clock->now()->format('Y-m-d'),
             'canAdd' => ShowSourcesController::isAdmin($request),
+            'alerts' => RaceAlertsView::unread($tenant),
         ]);
     }
 }

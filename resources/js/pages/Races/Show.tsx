@@ -161,6 +161,11 @@ export default function RaceShow({ race, today }: Props) {
                 }
                 addingTrack={uploading}
                 onRemoveTrack={race.canEdit ? removeTrack : undefined}
+                onToggleFollow={() =>
+                    race.followed
+                        ? router.delete(`/races/${race.raceId}/${race.date}/follow`, { preserveScroll: true })
+                        : router.post(`/races/${race.raceId}/${race.date}/follow`, {}, { preserveScroll: true })
+                }
                 onTrackFromLink={race.canEdit ? (id) => setTrackLink({ eventId: id, url: '' }) : undefined}
                 onParticipate={() => {
                     setRunId(race.candidates?.[0]?.activityId ?? null);

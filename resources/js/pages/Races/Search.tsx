@@ -1,4 +1,5 @@
 import { Head, router } from '@inertiajs/react';
+import type { RaceAlert } from '@/features/trailfinder/components/RaceAlerts';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { AppLayout } from '@/layouts/AppLayout';
 import { RaceFiltersSheet, type Place } from '@/features/trailfinder/components/RaceFiltersSheet';
@@ -15,6 +16,7 @@ interface Props {
     today: string;
     /** Catalogue admin: may add a race by its link. */
     canAdd: boolean;
+    alerts: RaceAlert[];
 }
 
 function xsrfToken(): string {
@@ -33,7 +35,7 @@ function search(c: RaceSearchCriteria, origin: { lat: number; lon: number } | nu
 }
 
 /** Container of "Courses": the URL holds the search, the backend answers it. */
-export default function RaceSearch({ criteria, origin, races, canAdd }: Props) {
+export default function RaceSearch({ criteria, origin, races, canAdd, alerts }: Props) {
     const [adding, setAdding] = useState<{ url: string; state: 'idle' | 'analysing' | 'done' | 'failed'; result: ExtractedRace | null; error?: string } | null>(
         null,
     );
@@ -115,6 +117,9 @@ export default function RaceSearch({ criteria, origin, races, canAdd }: Props) {
                 onSelect={setSelected}
                 onOpen={(editionId) => router.visit(`/races/${editionId}`)}
                 onOpenSources={() => router.visit('/races/sources')}
+                alerts={alerts}
+                onOpenAlert={(a) => router.post(`/races/alerts/${a.id}/read`, {}, { onSuccess: () => router.visit(`/races/${a.raceId}/${a.date}`) })}
+                onDismissAlert={(a) => router.post(`/races/alerts/${a.id}/read`, {}, { preserveScroll: true, preserveState: true })}
                 onAddByUrl={canAdd ? () => setAdding({ url: '', state: 'idle', result: null }) : undefined}
             />
             <AddByUrlDialog
