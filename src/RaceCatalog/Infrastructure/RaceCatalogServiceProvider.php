@@ -13,6 +13,7 @@ use Cadence\RaceCatalog\Application\UseCase\SyncCatalog\SyncCatalogUseCase;
 use Cadence\RaceCatalog\Domain\Port\RaceRepository;
 use Cadence\RaceCatalog\Domain\Port\SyncRunRepository;
 use Cadence\RaceCatalog\Infrastructure\Console\SyncRacesCommand;
+use Cadence\RaceCatalog\Infrastructure\Console\TidyCityNamesCommand;
 use Cadence\RaceCatalog\Domain\Port\ParticipationRepository;
 use Cadence\RaceCatalog\Domain\Port\RaceTrackRepository;
 use Cadence\RaceCatalog\Infrastructure\Http\Controller\RecordParticipationController;
@@ -83,7 +84,7 @@ final class RaceCatalogServiceProvider extends ServiceProvider
     public function boot(): void
     {
         if ($this->app->runningInConsole()) {
-            $this->commands([SyncRacesCommand::class]);
+            $this->commands([SyncRacesCommand::class, TidyCityNamesCommand::class]);
         }
 
         $this->callAfterResolving(Schedule::class, function (Schedule $schedule): void {

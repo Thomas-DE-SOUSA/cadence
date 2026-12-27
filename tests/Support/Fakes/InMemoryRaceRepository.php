@@ -43,6 +43,11 @@ final class InMemoryRaceRepository implements RaceRepository
         return null;
     }
 
+    public function all(): array
+    {
+        return array_values(array_map(static fn (array $s): Race => Race::fromSnapshot($s), $this->store));
+    }
+
     public function within(BoundingBox $box, ?string $from, ?string $to): array
     {
         $out = [];

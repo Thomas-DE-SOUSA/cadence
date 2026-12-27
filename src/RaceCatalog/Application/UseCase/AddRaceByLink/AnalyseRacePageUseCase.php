@@ -15,6 +15,7 @@ use Cadence\RaceCatalog\Domain\Exception\LinkRejected;
 use Cadence\RaceCatalog\Domain\Exception\RaceCatalogErrorCode;
 use Cadence\RaceCatalog\Domain\Model\Edition;
 use Cadence\RaceCatalog\Domain\Port\RaceRepository;
+use Cadence\RaceCatalog\Domain\Service\CityName;
 use Cadence\RaceCatalog\Domain\Service\RaceMatcher;
 use Cadence\RaceCatalog\Domain\ValueObject\SourceRef;
 use Cadence\Shared\Clock\Clock;
@@ -51,14 +52,15 @@ final readonly class AnalyseRacePageUseCase
         } catch (InvalidListing) {
             throw LinkRejected::because(RaceCatalogErrorCode::NO_RACE_ON_PAGE, "No race date on {$url}.");
         }
-        $at = $this->geocoder->municipality($race->city, $race->department)
+        $town = $this->geocoder->municipality($race->city, $race->department)
             ?? throw LinkRejected::because(RaceCatalogErrorCode::CITY_UNKNOWN, "Where is \"{$race->city}\"?");
+        $at = $town->location;
 
         $listing = new RecordListingInput(
             source: self::SOURCE,
             externalId: $url,
             name: $race->name,
-            city: $race->city,
+            city: CityName::preferred($race->city, $town->officialName),
             department: $race->department,
             latitude: $at->latitude,
             longitude: $at->longitude,

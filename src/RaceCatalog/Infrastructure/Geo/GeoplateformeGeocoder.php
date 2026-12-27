@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Cadence\RaceCatalog\Infrastructure\Geo;
 
 use Cadence\RaceCatalog\Application\Port\Geocoder;
+use Cadence\RaceCatalog\Application\Port\Municipality;
 use Cadence\RaceCatalog\Domain\ValueObject\GeoPoint;
 use Illuminate\Contracts\Cache\Repository as Cache;
 use Illuminate\Http\Client\Factory as Http;
@@ -24,17 +25,17 @@ final class GeoplateformeGeocoder implements Geocoder
     {
     }
 
-    public function municipality(string $city, ?string $department): ?GeoPoint
+    public function municipality(string $city, ?string $department): ?Municipality
     {
         $city = trim($city);
         if ($city === '') {
             return null;
         }
 
-        /** @var array{0: float, 1: float}|false $hit */
-        $hit = $this->cache->remember('geocode:'.mb_strtolower($city).'|'.$department, self::TTL_SECONDS, fn (): array|false => $this->lookup($city, $department) ?? false);
+        /** @var array{0: float, 1: float, 2?: ?string}|false $hit */
+        $hit = $this->cache->remember('municipality:'.mb_strtolower($city).'|'.$department, self::TTL_SECONDS, fn (): array|false => $this->lookup($city, $department) ?? false);
 
-        return $hit === false ? null : GeoPoint::create($hit[0], $hit[1]);
+        return $hit === false ? null : new Municipality(GeoPoint::create($hit[0], $hit[1]), $hit[2] ?? null);
     }
 
     public function suggest(string $query, int $limit = 5): array
@@ -61,7 +62,7 @@ final class GeoplateformeGeocoder implements Geocoder
         return $places;
     }
 
-    /** @return array{0: float, 1: float}|null [lat, lon] */
+    /** @return array{0: float, 1: float, 2: ?string}|null [lat, lon, official name] */
     private function lookup(string $city, ?string $department): ?array
     {
         try {
@@ -74,7 +75,9 @@ final class GeoplateformeGeocoder implements Geocoder
             $context = (string) ($f['properties']['context'] ?? '');
             $coordinates = $f['geometry']['coordinates'] ?? null;
             if (is_array($coordinates) && count($coordinates) === 2 && ($department === null || str_starts_with($context, $department.','))) {
-                return [(float) $coordinates[1], (float) $coordinates[0]];
+                $name = $f['properties']['name'] ?? null;
+
+                return [(float) $coordinates[1], (float) $coordinates[0], is_string($name) ? $name : null];
             }
         }
 

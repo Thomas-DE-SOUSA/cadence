@@ -15,6 +15,7 @@ use Cadence\RaceCatalog\Domain\Model\RaceEvent;
 use Cadence\RaceCatalog\Domain\Port\ParticipationRepository;
 use Cadence\RaceCatalog\Domain\Port\RaceRepository;
 use Cadence\RaceCatalog\Domain\Port\RaceTrackRepository;
+use Cadence\RaceCatalog\Domain\Service\CityName;
 use Cadence\RaceCatalog\Domain\ValueObject\RaceId;
 use Cadence\Shared\Application\AuditTrail;
 use Cadence\Shared\Application\EventPublisher;
@@ -43,13 +44,18 @@ final readonly class CorrectRaceUseCase
         $race = $this->races->ofId(RaceId::fromString($input->raceId))
             ?? throw CorrectionRejected::because(RaceCatalogErrorCode::RACE_NOT_FOUND, "No race {$input->raceId}.");
         $before = array_values(array_filter($race->editions(), static fn (Edition $e): bool => $e->year() === $input->year))[0] ?? null;
-        $location = isset($input->race['city']) ? $this->geocoder->municipality($input->race['city'], $race->department()) : null;
+        $raceFields = $input->race;
+        $town = null;
+        if (isset($raceFields['city'])) {
+            $town = $this->geocoder->municipality($raceFields['city'], $race->department());
+            $raceFields['city'] = CityName::preferred($raceFields['city'], $town?->officialName);
+        }
 
         $edition = $input->edition;
         if ($input->events !== null) {
             $edition['events'] = $this->events($input->events, $before === null ? [] : $before->events);
         }
-        $race->correct($input->race, $location, $input->year, $edition, $now);
+        $race->correct($raceFields, $town?->location, $input->year, $edition, $now);
 
         $events = $race->releaseEvents();
         if ($events === []) {

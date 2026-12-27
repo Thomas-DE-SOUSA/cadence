@@ -22,6 +22,9 @@ interface RaceRepository
 
     public function ofId(RaceId $id): ?Race;
 
+    /** @return list<Race> the whole catalogue (a few hundred races) */
+    public function all(): array;
+
     public function ofSourceRef(SourceRef $ref): ?Race;
 
     /**

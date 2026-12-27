@@ -194,3 +194,9 @@ Maquettes (2026-12-26) : **format téléphone d'abord** (iPhone 15), codes mobil
 - `RaceText::elevationGains()` recognises a D+ given per lap ("127 m de D+ sur chaque tour", "par boucle", "/tour") and multiplies it by each event's laps: said right after its distance ("10 km - deux tours", "12 km (2 boucles…)"), else its distance over the lap length ("boucle de 7 km"). An event's own D+ wins over the per-lap figure; laps unknown → nothing.
 - Checked on 40 real Klikego descriptions: only Rurban Noz changes (5 km 127 m, 10 km 254 m), no regression.
 - A D+ already in the catalogue is kept by merges (`RaceEvent::completedBy`), so a wrong figure saved before this change must be cleared once for the sync to refill it.
+
+## Tranche 11 — Noms de ville officiels (2026-12-27)
+
+- The geocoder now returns the municipality's official name (IGN `properties.name`) with its centre (`Municipality`). `CityName::preferred()` takes it only when it is clearly the same town (accents, hyphens, apostrophes, "St"/"Ste", "13eme", up to 2 typos on names of 8+ letters); otherwise the source's name stays, with its case tidied when all lower/upper case.
+- Klikego, Protiming, add-by-link and "Corriger la fiche" record the official name.
+- `php artisan races:tidy-cities [--dry-run]` catches up the catalogue (`Race::tidyCity()`, event `race.city-renamed`); a town corrected by hand is left alone.

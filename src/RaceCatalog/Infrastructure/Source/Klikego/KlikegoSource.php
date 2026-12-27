@@ -8,6 +8,7 @@ use Cadence\RaceCatalog\Application\Port\Geocoder;
 use Cadence\RaceCatalog\Application\Port\RaceSource;
 use Cadence\RaceCatalog\Application\UseCase\RecordListing\RaceEventInput;
 use Cadence\RaceCatalog\Application\UseCase\RecordListing\RecordListingInput;
+use Cadence\RaceCatalog\Domain\Service\CityName;
 use Cadence\RaceCatalog\Infrastructure\Source\RaceText;
 use Cadence\RaceCatalog\Infrastructure\Source\SyncZones;
 use Illuminate\Http\Client\Factory as Http;
@@ -46,8 +47,8 @@ final class KlikegoSource implements RaceSource
                 if (! RaceText::isRunningRace($race['name'], platformSaysRunning: true)) {
                     continue;
                 }
-                $at = $this->geocoder->municipality($race['city'], $race['department']);
-                if ($at === null) {
+                $town = $this->geocoder->municipality($race['city'], $race['department']);
+                if ($town === null) {
                     continue;
                 }
                 $kind = RaceText::kindOf($race['name']);
@@ -57,10 +58,10 @@ final class KlikegoSource implements RaceSource
                     source: self::KEY,
                     externalId: $race['id'],
                     name: $race['name'],
-                    city: $race['city'],
+                    city: CityName::preferred($race['city'], $town->officialName),
                     department: $race['department'],
-                    latitude: $at->latitude,
-                    longitude: $at->longitude,
+                    latitude: $town->location->latitude,
+                    longitude: $town->location->longitude,
                     date: $race['date'],
                     officialUrl: null,
                     registrationUrl: $race['url'],

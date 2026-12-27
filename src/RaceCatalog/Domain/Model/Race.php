@@ -7,11 +7,13 @@ namespace Cadence\RaceCatalog\Domain\Model;
 use Cadence\RaceCatalog\Domain\Enum\ListingOutcome;
 use Cadence\RaceCatalog\Domain\Event\EditionPublished;
 use Cadence\RaceCatalog\Domain\Event\EditionRevised;
+use Cadence\RaceCatalog\Domain\Event\RaceCityRenamed;
 use Cadence\RaceCatalog\Domain\Event\RaceCorrected;
 use Cadence\RaceCatalog\Domain\Exception\CorrectionRejected;
 use Cadence\RaceCatalog\Domain\Event\RaceDiscovered;
 use Cadence\RaceCatalog\Domain\Exception\InvalidListing;
 use Cadence\RaceCatalog\Domain\Exception\RaceCatalogErrorCode;
+use Cadence\RaceCatalog\Domain\Service\CityName;
 use Cadence\RaceCatalog\Domain\Service\RaceName;
 use Cadence\RaceCatalog\Domain\ValueObject\Corrections;
 use Cadence\RaceCatalog\Domain\ValueObject\GeoPoint;
@@ -121,6 +123,29 @@ final class Race extends AggregateRoot
 
         $this->version++;
         $this->recordEvent(new RaceCorrected($this->id->value, $now, $year, [...array_keys($race), ...array_keys($edition)]));
+    }
+
+    /**
+     * Gives the town its official name when it is clearly the same town; a town
+     * corrected by hand is left alone.
+     *
+     * @return bool whether the name changed
+     */
+    public function tidyCity(?string $officialName, DateTimeImmutable $now): bool
+    {
+        if (in_array('city', $this->corrections->lockedFields(''), true)) {
+            return false;
+        }
+        $tidy = CityName::preferred($this->city, $officialName);
+        if ($tidy === $this->city) {
+            return false;
+        }
+        $from = $this->city;
+        $this->city = $tidy;
+        $this->version++;
+        $this->recordEvent(new RaceCityRenamed($this->id->value, $now, $from, $tidy));
+
+        return true;
     }
 
     /** @return list<string> fields corrected by hand for the edition of $year (race fields included) */

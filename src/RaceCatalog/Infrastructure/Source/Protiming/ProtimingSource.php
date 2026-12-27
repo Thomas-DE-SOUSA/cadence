@@ -8,6 +8,7 @@ use Cadence\RaceCatalog\Application\Port\Geocoder;
 use Cadence\RaceCatalog\Application\Port\RaceSource;
 use Cadence\RaceCatalog\Application\UseCase\RecordListing\RaceEventInput;
 use Cadence\RaceCatalog\Application\UseCase\RecordListing\RecordListingInput;
+use Cadence\RaceCatalog\Domain\Service\CityName;
 use Cadence\RaceCatalog\Infrastructure\Source\RaceText;
 use Cadence\RaceCatalog\Infrastructure\Source\SyncZones;
 use Illuminate\Http\Client\Factory as Http;
@@ -68,8 +69,8 @@ final class ProtimingSource implements RaceSource
     /** @param array{id: string, path: string, date: string, endDate: string, name: string, city: string, department: string, type: string, status: string} $row */
     private function listing(array $row): ?RecordListingInput
     {
-        $at = $this->geocoder->municipality($row['city'], $row['department']);
-        if ($at === null) {
+        $town = $this->geocoder->municipality($row['city'], $row['department']);
+        if ($town === null) {
             return null;
         }
         $events = ProtimingEventParser::events($this->get($row['path']));
@@ -80,10 +81,10 @@ final class ProtimingSource implements RaceSource
             source: self::KEY,
             externalId: $row['id'],
             name: $row['name'],
-            city: $row['city'],
+            city: CityName::preferred($row['city'], $town->officialName),
             department: $row['department'],
-            latitude: $at->latitude,
-            longitude: $at->longitude,
+            latitude: $town->location->latitude,
+            longitude: $town->location->longitude,
             date: $row['date'],
             officialUrl: null,
             registrationUrl: self::BASE.$row['path'],

@@ -104,6 +104,12 @@ final class EloquentRaceRepository implements RaceRepository
         return is_string($raceId) ? $this->ofId(RaceId::fromString($raceId)) : null;
     }
 
+    public function all(): array
+    {
+        return array_values(RaceModel::query()->with('sourceRefs')->orderBy('id')->get()
+            ->map(fn (RaceModel $m): Race => Race::fromSnapshot($this->toSnapshot($m)))->all());
+    }
+
     public function within(BoundingBox $box, ?string $from, ?string $to): array
     {
         $models = RaceModel::query()
