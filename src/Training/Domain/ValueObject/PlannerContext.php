@@ -22,6 +22,8 @@ final class PlannerContext
         public readonly string $athletePaces = '',
         public readonly string $athleteState = '',
         public readonly string $disciplinePlaybook = '',
+        /** The target race's course, read by {@see \Cadence\Training\Domain\Service\CourseReading}; empty when unknown. */
+        public readonly string $courseBrief = '',
     ) {
     }
 }

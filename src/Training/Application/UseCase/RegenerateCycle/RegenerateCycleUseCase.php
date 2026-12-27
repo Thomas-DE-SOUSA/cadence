@@ -61,7 +61,7 @@ final readonly class RegenerateCycleUseCase
         $weeks = $phase !== null ? $phase->weeks : max(1, $this->weekSpan($current['sessions']));
         $blueprintCycle = $phase !== null ? PhaseMaterializer::toPlannedCycle($phase) : null;
 
-        $planned = $this->plan($snapshot, $input->ressenti, $startDate, $weeks, $phase?->name, $phase?->focus, $blueprintCycle, $tenant, $program?->assignedActivityIds() ?? [], $input->athletePaces, $input->athleteState);
+        $planned = $this->plan($snapshot, $input->ressenti, $startDate, $weeks, $phase?->name, $phase?->focus, $blueprintCycle, $tenant, $program?->assignedActivityIds() ?? [], $input->athletePaces, $input->athleteState, $input->courseBrief);
 
         // Keep the same id so the cycle is replaced, and re-apply day-links by date.
         $rebuilt = Cycle::fromPlan($cycle->id(), $input->programId, $tenant, $planned, $startDate, $cycle->phaseIndex());
@@ -79,7 +79,7 @@ final readonly class RegenerateCycleUseCase
      * @param array<string, mixed>|null $snapshot
      * @param list<string> $assignedActivityIds
      */
-    private function plan(?array $snapshot, string $ressenti, string $startDate, int $weeks, ?string $phaseName, ?string $phaseFocus, ?PlannedCycle $blueprintCycle, TenantId $tenant, array $assignedActivityIds, string $athletePaces, string $athleteState = ''): PlannedCycle
+    private function plan(?array $snapshot, string $ressenti, string $startDate, int $weeks, ?string $phaseName, ?string $phaseFocus, ?PlannedCycle $blueprintCycle, TenantId $tenant, array $assignedActivityIds, string $athletePaces, string $athleteState = '', string $courseBrief = ''): PlannedCycle
     {
         $context = new PlannerContext(
             goal: (string) ($snapshot['goal'] ?? ''),
@@ -96,6 +96,7 @@ final readonly class RegenerateCycleUseCase
             athletePaces: $athletePaces,
             athleteState: $athleteState,
             disciplinePlaybook: DisciplineResolver::forSnapshot($snapshot ?? [])->playbook(),
+            courseBrief: $courseBrief,
         );
 
         try {

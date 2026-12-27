@@ -13,6 +13,7 @@ final readonly class RegenerateCycleInput
         public string $startDate = '',
         public string $athletePaces = '',
         public string $athleteState = '',
+        public string $courseBrief = '',
     ) {
     }
 }

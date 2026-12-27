@@ -34,6 +34,7 @@ final class TrainingServiceProvider extends ServiceProvider
     {
         $this->app->bind(TrainingProgramRepository::class, EloquentTrainingProgramRepository::class);
         $this->app->bind(ActivitySummaryProvider::class, EloquentActivitySummaryProvider::class);
+        $this->app->bind(\Cadence\Training\Domain\Port\RaceCourseProvider::class, \Cadence\Training\Infrastructure\Provider\CatalogRaceCourseProvider::class);
         $this->app->bind(CycleRepository::class, EloquentCycleRepository::class);
         $this->app->bind(CyclePlanner::class, static fn (): GeminiCyclePlanner => new GeminiCyclePlanner(
             new GeminiClient((string) config('services.gemini.key', ''), (string) config('services.gemini.model')),

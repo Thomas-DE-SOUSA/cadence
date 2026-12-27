@@ -32,6 +32,7 @@ import { Stat as KitStat, StatRow } from '@/components/ui/Stat';
 import { Modal } from '@/components/Modal';
 import { SessionDetail } from '@/features/coach/SessionDetail';
 import { CoachThread } from '@/features/coach/CoachThread';
+import { CourseReadingView, type CourseReading } from '@/features/training/CourseReadingView';
 import { useCountUp } from '@/lib/useCountUp';
 import { formatDate, formatDuration, formatKilometers, formatPace } from '@/features/activity/domain/format';
 
@@ -144,6 +145,7 @@ interface Props {
     canGenerate: boolean;
     activeCycleId: string | null;
     athlete: Athlete | null;
+    course: CourseReading | null;
 }
 
 interface SessionStyle {
@@ -198,7 +200,7 @@ const SECTION_TABS = [
     { key: 'profil' as const, label: 'Profil', icon: Gauge },
 ];
 
-export default function ProgramDetail({ program, available, cycles, roadmap, canGenerate, activeCycleId, athlete }: Props) {
+export default function ProgramDetail({ program, available, cycles, roadmap, canGenerate, activeCycleId, athlete, course }: Props) {
     const ai = useForm({ start_date: '', weeks: 3, ressenti: '' });
     const [collapsed, setCollapsed] = useState<Set<string>>(
         () => new Set(cycles.filter((c) => c.status === 'completed').map((c) => c.id)),
@@ -360,6 +362,7 @@ export default function ProgramDetail({ program, available, cycles, roadmap, can
 
             {section === 'profil' && (
                 <div className="animate-fade-up space-y-5">
+                    {course && <CourseReadingView course={course} />}
                     {athlete && (
                         <Section title="Profil coureur (estimé)" icon={Gauge}>
                             <div className="flex items-end justify-between">

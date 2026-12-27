@@ -13,6 +13,7 @@ final readonly class GenerateCycleInput
         public string $ressenti,
         public string $athletePaces = '',
         public string $athleteState = '',
+        public string $courseBrief = '',
     ) {
     }
 }

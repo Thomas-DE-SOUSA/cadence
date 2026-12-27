@@ -122,6 +122,7 @@ final readonly class GenerateCycleUseCase
             athletePaces: $input->athletePaces,
             athleteState: $input->athleteState,
             disciplinePlaybook: DisciplineResolver::forSnapshot($snapshot)->playbook(),
+            courseBrief: $input->courseBrief,
         );
 
         try {

@@ -23,7 +23,7 @@ final class RegenerateCycleRequest extends FormRequest
         ];
     }
 
-    public function toInput(string $programId, string $cycleId, string $athletePaces = '', string $athleteState = ''): RegenerateCycleInput
+    public function toInput(string $programId, string $cycleId, string $athletePaces = '', string $athleteState = '', string $courseBrief = ''): RegenerateCycleInput
     {
         $startDate = $this->validated('start_date');
 
@@ -34,6 +34,7 @@ final class RegenerateCycleRequest extends FormRequest
             startDate: is_string($startDate) ? $startDate : '',
             athletePaces: $athletePaces,
             athleteState: $athleteState,
+            courseBrief: $courseBrief,
         );
     }
 }

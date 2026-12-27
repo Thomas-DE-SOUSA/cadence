@@ -115,12 +115,15 @@ final class GeminiCyclePlanner implements CyclePlanner
         $discipline = trim($c->disciplinePlaybook) === '' ? '' :
             "\n\n## Discipline & méthode — adapte TOUTE ta logique à ça\n{$c->disciplinePlaybook}";
 
+        $course = trim($c->courseBrief) === '' ? '' :
+            "\n\n## Le parcours de la course — prépare l'athlète à CE terrain (côtes, D+, descentes)\n{$c->courseBrief}";
+
         return <<<PROMPT
         Tu es le coach personnel de cet athlète. Conçois son PROCHAIN cycle d'entraînement, jour par jour, et réponds en JSON strict.
 
         ## Objectif — priorité absolue (ne le perds JAMAIS de vue)
         {$c->goal}
-        Course cible : {$c->targetRaceName} (le {$c->targetRaceDate}). CHAQUE séance doit rapprocher de cet objectif.{$discipline}
+        Course cible : {$c->targetRaceName} (le {$c->targetRaceDate}). CHAQUE séance doit rapprocher de cet objectif.{$discipline}{$course}
 
         ## Cadre du cycle
         - Démarre le {$c->startDate} · {$c->weeks} semaine(s) = {$days} jours → EXACTEMENT une entrée par jour.

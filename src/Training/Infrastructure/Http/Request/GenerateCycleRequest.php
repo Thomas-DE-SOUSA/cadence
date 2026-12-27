@@ -24,7 +24,7 @@ final class GenerateCycleRequest extends FormRequest
         ];
     }
 
-    public function toInput(string $programId, string $athletePaces = '', string $athleteState = ''): GenerateCycleInput
+    public function toInput(string $programId, string $athletePaces = '', string $athleteState = '', string $courseBrief = ''): GenerateCycleInput
     {
         $startDate = $this->validated('start_date');
 
@@ -35,6 +35,7 @@ final class GenerateCycleRequest extends FormRequest
             ressenti: (string) ($this->validated('ressenti') ?? ''),
             athletePaces: $athletePaces,
             athleteState: $athleteState,
+            courseBrief: $courseBrief,
         );
     }
 }

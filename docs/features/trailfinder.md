@@ -213,3 +213,9 @@ Maquettes (2026-12-26) : **format téléphone d'abord** (iPhone 15), codes mobil
 - "Tracé depuis un lien" (admins): a Tracedetrail course page, a Tracedetrail race page (the course is picked by the length of each course's public profile, ±10 %), or a direct .gpx link that robots.txt allows. The GPX is the one Tracedetrail's "Télécharger" button gives a visitor; courses needing an account are refused with a hint to upload the file. Fetched once, on request only (Tracedetrail terms: personal, non-commercial, credited).
 - `race_tracks.source_name/source_url`; the race page shows "Tracé : TraceDeTrail" with a link.
 - D+ from a dense GPX (median gap < 50 m) is read every 20 m and averaged over 100 m: raw dense GPX overstated it by 25–35 %. Matches Tracedetrail's published figures within 1 % (1835/1837, 2829/2837, 3817/3851).
+
+## Tranche 14 — Préparer la course d'après son tracé (2026-12-27)
+
+- Training reads the target race's course through `RaceCourseProvider` (adapter `CatalogRaceCourseProvider`, read-only on `races` + `race_tracks`): the event comes from the RACE_TIME objective's distance, else the "Race — Event" goal "Mon objectif" writes, else the only event.
+- `CourseReading` (pure): terrain from D+/km (<10 flat, <25 rolling, <45 hilly, else mountain), longest climb (through dips < 20 m), steepest km, D-, share of D+ in the last third, peak weekly D+ (≈ race D+), and training advice.
+- The planner gets it as a "Le parcours de la course" prompt section (generate and regenerate); the program's Profil tab shows "Le parcours" with the profile and the advice.

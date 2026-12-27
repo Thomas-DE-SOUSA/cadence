@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Cadence\Training\Infrastructure\Http\Controller;
 
+use Cadence\Training\Domain\Port\RaceCourseProvider;
+use Cadence\Training\Domain\Service\CourseReading;
 use Cadence\Activity\Infrastructure\Persistence\Eloquent\ActivityModel;
 use Cadence\Coaching\Application\FitnessAssessmentService;
 use Cadence\Coaching\Domain\Service\VdotCalculator;
@@ -29,6 +31,7 @@ final class ShowProgramController
         private readonly FitnessAssessmentService $fitness,
         private readonly VdotCalculator $vdot,
         private readonly TenantContext $tenantContext,
+        private readonly RaceCourseProvider $courses,
     ) {
     }
 
@@ -119,6 +122,7 @@ final class ShowProgramController
             'canGenerate' => $canGenerate,
             'activeCycleId' => $latest !== null && ! $latest->isCompleted() ? $latest->id()->value : null,
             'athlete' => $this->athleteProfile($tenant, $program->objectives()),
+            'course' => $this->course($id, $tenant),
         ]);
     }
 
@@ -163,6 +167,29 @@ final class ShowProgramController
             'longestRunMeters' => $fitness->longestRunMeters,
             'recentRunCount' => $fitness->recentRunCount,
             'target' => $target,
+        ];
+    }
+
+    /**
+     * The target race's course and what it asks of training, when the race is catalogued.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function course(string $programId, TenantId $tenant): ?array
+    {
+        $course = $this->courses->forProgram($programId, $tenant);
+        if ($course === null) {
+            return null;
+        }
+
+        return [
+            'raceName' => $course->raceName,
+            'eventName' => $course->eventName,
+            'distanceMeters' => $course->distanceMeters,
+            'elevationGainMeters' => $course->elevationGainMeters,
+            'trail' => $course->trail,
+            'profile' => $course->profile,
+            ...CourseReading::of($course),
         ];
     }
 }
