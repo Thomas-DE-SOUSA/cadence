@@ -7,6 +7,7 @@ import { correctionPayload, correctionValuesOf, withCorrection } from '@/feature
 import { useConfirm } from '@/components/ConfirmDialog';
 import { CorrectRaceDialog } from '@/features/trailfinder/views/CorrectRaceDialog';
 import { TrackLinkDialog } from '@/features/trailfinder/views/TrackLinkDialog';
+import { tracedetrailSearchUrl } from '@/features/trailfinder/domain/trackSearch';
 import { MakeObjectiveDialog } from '@/features/trailfinder/views/MakeObjectiveDialog';
 import { ParticipationDialog } from '@/features/trailfinder/views/ParticipationDialog';
 import { RaceDetailView } from '@/features/trailfinder/views/RaceDetailView';
@@ -180,6 +181,8 @@ export default function RaceShow({ race, today }: Props) {
                 open={trackLink !== null}
                 eventLabel={race.events.find((e) => e.id === trackLink?.eventId)?.name ?? ''}
                 url={trackLink?.url ?? ''}
+                raceName={race.name}
+                searchUrl={tracedetrailSearchUrl(race.name, race.date)}
                 sending={uploading}
                 onUrlChange={(url) => setTrackLink((t) => (t ? { ...t, url } : t))}
                 onClose={() => setTrackLink(null)}

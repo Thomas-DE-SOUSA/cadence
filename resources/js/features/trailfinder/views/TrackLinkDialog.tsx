@@ -1,4 +1,4 @@
-import { Link2 } from 'lucide-react';
+import { ExternalLink, Link2 } from 'lucide-react';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 
 export interface TrackLinkDialogProps {
@@ -6,6 +6,10 @@ export interface TrackLinkDialogProps {
     /** "21 km" — the event the course is for. */
     eventLabel: string;
     url: string;
+    /** A web search for this race's courses on Tracedetrail. */
+    searchUrl?: string;
+    /** "Trail de Lorette" — for the search link's label. */
+    raceName?: string;
     sending?: boolean;
     onUrlChange?: (url: string) => void;
     onClose?: () => void;
@@ -38,6 +42,16 @@ export function TrackLinkDialog(p: TrackLinkDialogProps) {
                     Colle la page du parcours ou de la course sur Tracedetrail (le bon parcours est choisi d'après la distance), ou un lien direct vers un
                     fichier .gpx. Le tracé est crédité à sa source.
                 </p>
+                {p.searchUrl && (
+                    <a
+                        href={p.searchUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="flex cursor-pointer items-center gap-1.5 text-sm font-medium text-brand-600 hover:underline"
+                    >
+                        <ExternalLink size={14} /> Chercher {p.raceName ? `« ${p.raceName} »` : 'la course'} sur Tracedetrail
+                    </a>
+                )}
             </div>
         </BottomSheet>
     );

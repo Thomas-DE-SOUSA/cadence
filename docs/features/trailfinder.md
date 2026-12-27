@@ -236,3 +236,7 @@ Maquettes (2026-12-26) : **format téléphone d'abord** (iPhone 15), codes mobil
 
 - `WeeklyGainPlan` (pure): weekly D+ from 50 % of the peak to the peak (held two weeks), then 60 % and 30 % race week; rounded to 50 m. Only for hilly or mountain courses (peak = `peakWeekGainMeters`).
 - `ProgramGainWeeks` (Training read model): plan vs D+ run (activities, Monday-to-Sunday weeks). Program Profil tab: "D+ par semaine" chart; the weekly review gets the reviewed week's figures.
+
+## Tranche 18 — Chercher sur Tracedetrail (2026-12-28)
+
+- "Tracé depuis un lien" sheet: "Chercher « Race » sur Tracedetrail" opens a DuckDuckGo search limited to tracedetrail.fr (their own search is a map with no linkable address). Cadence fetches nothing itself.
