@@ -11,8 +11,9 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * Read-only bridge to the race catalogue (the mirror of RaceCatalog's TrainingRaceTargets):
- * a program made with "Mon objectif" names the race and its date, and its goal reads
- * "Race — Event"; a RACE_TIME objective, when there is one, gives the event's distance.
+ * a program names the race and its date, and the chosen event's distance (set by
+ * "Mon objectif" or "Choisir la course"); older programs fall back on a RACE_TIME
+ * objective's distance, then on their "Race — Event" goal.
  */
 final class CatalogRaceCourseProvider implements RaceCourseProvider
 {
@@ -22,7 +23,7 @@ final class CatalogRaceCourseProvider implements RaceCourseProvider
     public function forProgram(string $programId, TenantId $tenant): ?RaceCourse
     {
         $program = DB::table('training_programs')->where('tenant_id', $tenant->value)->where('id', $programId)->whereNull('deleted_at')
-            ->first(['goal', 'target_race_name', 'target_race_date', 'objectives']);
+            ->first(['goal', 'target_race_name', 'target_race_date', 'target_race_event_meters', 'objectives']);
         if ($program === null || (string) $program->target_race_name === '' || $program->target_race_date === null) {
             return null;
         }
@@ -36,7 +37,7 @@ final class CatalogRaceCourseProvider implements RaceCourseProvider
                 if ($edition['date'] !== $date || $edition['events'] === []) {
                     continue;
                 }
-                $event = $this->eventOf($edition['events'], (string) $program->goal, $this->raceDistance((string) $program->objectives));
+                $event = $this->eventOf($edition['events'], (string) $program->goal, $program->target_race_event_meters !== null ? (int) $program->target_race_event_meters : $this->raceDistance((string) $program->objectives));
                 if ($event === null) {
                     return null;
                 }

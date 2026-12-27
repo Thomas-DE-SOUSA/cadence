@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 /**
  * @property string $id
  * @property string $tenant_id
+ * @property int|null $target_race_event_meters
  */
 final class TrainingProgramModel extends Model
 {
@@ -23,7 +24,7 @@ final class TrainingProgramModel extends Model
 
     /** @var list<string> */
     protected $fillable = [
-        'id', 'tenant_id', 'name', 'goal', 'target_race_name', 'target_race_date',
+        'id', 'tenant_id', 'name', 'goal', 'target_race_name', 'target_race_date', 'target_race_event_meters',
         'start_date', 'end_date', 'priority', 'status', 'plan_key', 'objectives', 'assigned_activity_ids', 'version',
     ];
 

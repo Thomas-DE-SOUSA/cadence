@@ -219,3 +219,10 @@ Maquettes (2026-12-26) : **format téléphone d'abord** (iPhone 15), codes mobil
 - Training reads the target race's course through `RaceCourseProvider` (adapter `CatalogRaceCourseProvider`, read-only on `races` + `race_tracks`): the event comes from the RACE_TIME objective's distance, else the "Race — Event" goal "Mon objectif" writes, else the only event.
 - `CourseReading` (pure): terrain from D+/km (<10 flat, <25 rolling, <45 hilly, else mountain), longest climb (through dips < 20 m), steepest km, D-, share of D+ in the last third, peak weekly D+ (≈ race D+), and training advice.
 - The planner gets it as a "Le parcours de la course" prompt section (generate and regenerate); the program's Profil tab shows "Le parcours" with the profile and the advice.
+
+## Tranche 15 — Relier un programme existant à une course (2026-12-27)
+
+- `training_programs.target_race_event_meters`: the chosen event, set by "Mon objectif" and by "Choisir la course"; the course provider reads it first.
+- `TrainingProgram::targetRace()` (event `program.race-targeted`; an end date that was the race day follows the race). PATCH `/program/{id}/race`.
+- GET `/races/find?q=`: upcoming catalogued races by name or town, with their events (D+ of an attached GPX first).
+- Program Profil tab: "Choisir la course" / "Changer de course" bottom sheet.

@@ -19,6 +19,7 @@ final readonly class CreateProgramInput
         public string $priority,
         public array $objectives = [],
         public ?string $planKey = null,
+        public ?int $targetRaceEventMeters = null,
     ) {
     }
 }

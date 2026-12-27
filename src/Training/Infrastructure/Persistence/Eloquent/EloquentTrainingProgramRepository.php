@@ -34,6 +34,7 @@ final class EloquentTrainingProgramRepository implements TrainingProgramReposito
                     'goal' => $snapshot['goal'],
                     'target_race_name' => $snapshot['target_race_name'],
                     'target_race_date' => $snapshot['target_race_date'],
+                    'target_race_event_meters' => $snapshot['target_race_event_meters'] ?? null,
                     'start_date' => $snapshot['start_date'],
                     'end_date' => $snapshot['end_date'],
                     'priority' => $snapshot['priority'],
@@ -117,7 +118,7 @@ final class EloquentTrainingProgramRepository implements TrainingProgramReposito
     }
 
     /**
-     * @return array{id:string,tenant_id:string,name:string,goal:string,target_race_name:string,target_race_date:string|null,start_date:string,end_date:string|null,priority:string,status:string,plan_key:string|null,objectives:list<array{id:string,type:string,label:string,target_distance_meters:int|null,target_seconds:int|null,target_pace_seconds_per_km:float|null,target_count:int|null}>,assigned_activity_ids:list<string>,version:int}
+     * @return array{id:string,tenant_id:string,name:string,goal:string,target_race_name:string,target_race_date:string|null,target_race_event_meters:int|null,start_date:string,end_date:string|null,priority:string,status:string,plan_key:string|null,objectives:list<array{id:string,type:string,label:string,target_distance_meters:int|null,target_seconds:int|null,target_pace_seconds_per_km:float|null,target_count:int|null}>,assigned_activity_ids:list<string>,version:int}
      */
     private function toSnapshot(TrainingProgramModel $model): array
     {
@@ -133,6 +134,7 @@ final class EloquentTrainingProgramRepository implements TrainingProgramReposito
             'goal' => (string) $model->goal,
             'target_race_name' => (string) $model->target_race_name,
             'target_race_date' => $model->target_race_date !== null ? (string) $model->target_race_date : null,
+            'target_race_event_meters' => $model->target_race_event_meters !== null ? (int) $model->target_race_event_meters : null,
             'start_date' => (string) $model->start_date,
             'end_date' => $model->end_date !== null ? (string) $model->end_date : null,
             'priority' => (string) $model->priority,

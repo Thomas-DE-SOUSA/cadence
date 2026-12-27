@@ -31,7 +31,7 @@ const TERRAIN: Record<CourseReading['terrain'], string> = {
 const km = (m: number) => (m / 1000).toLocaleString('fr-FR', { maximumFractionDigits: 1 });
 
 /** "Le parcours": the target race's course and what it asks of training. */
-export function CourseReadingView({ course }: { course: CourseReading }) {
+export function CourseReadingView({ course, onChange }: { course: CourseReading; onChange?: () => void }) {
     const c = course.longestClimb;
 
     return (
@@ -69,6 +69,11 @@ export function CourseReadingView({ course }: { course: CourseReading }) {
             </ul>
             {course.profile.length < 2 && (
                 <p className="mt-3 text-xs text-neutral-500">Ajoute le tracé GPX sur la fiche de la course pour une lecture montée par montée.</p>
+            )}
+            {onChange && (
+                <button onClick={onChange} className="mt-3 cursor-pointer text-xs font-medium text-neutral-500 underline hover:text-neutral-800">
+                    Changer de course
+                </button>
             )}
         </Section>
     );

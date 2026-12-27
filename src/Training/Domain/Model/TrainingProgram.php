@@ -11,6 +11,7 @@ use Cadence\Training\Domain\Enum\ProgramStatus;
 use Cadence\Training\Domain\Event\ActivityAssignedToProgram;
 use Cadence\Training\Domain\Event\ActivityUnassignedFromProgram;
 use Cadence\Training\Domain\Event\ProgramCreated;
+use Cadence\Training\Domain\Event\ProgramRaceTargeted;
 use Cadence\Training\Domain\Exception\InvalidProgram;
 use Cadence\Training\Domain\Exception\ProgramErrorCode;
 use Cadence\Training\Domain\ValueObject\ProgramId;
@@ -19,7 +20,7 @@ use DateTimeImmutable;
 /**
  * @phpstan-import-type ObjectiveSnapshot from Objective
  *
- * @phpstan-type ProgramSnapshot array{id:string,tenant_id:string,name:string,goal:string,target_race_name:string,target_race_date:string|null,start_date:string,end_date:string|null,priority:string,status:string,plan_key:string|null,objectives:list<ObjectiveSnapshot>,assigned_activity_ids:list<string>,version:int}
+ * @phpstan-type ProgramSnapshot array{id:string,tenant_id:string,name:string,goal:string,target_race_name:string,target_race_date:string|null,target_race_event_meters?:int|null,start_date:string,end_date:string|null,priority:string,status:string,plan_key:string|null,objectives:list<ObjectiveSnapshot>,assigned_activity_ids:list<string>,version:int}
  */
 final class TrainingProgram extends AggregateRoot
 {
@@ -32,16 +33,18 @@ final class TrainingProgram extends AggregateRoot
         private readonly TenantId $tenant,
         private readonly string $name,
         private readonly string $goal,
-        private readonly string $targetRaceName,
-        private readonly ?string $targetRaceDate,
+        private string $targetRaceName,
+        private ?string $targetRaceDate,
         private readonly string $startDate,
-        private readonly ?string $endDate,
+        private ?string $endDate,
         private readonly ProgramPriority $priority,
         private ProgramStatus $status,
         private readonly ?string $planKey,
         private readonly array $objectives,
         private array $assignedActivityIds,
         private int $version,
+        /** The distance of the chosen event of the target race (catalogued races have several). */
+        private ?int $targetRaceEventMeters = null,
     ) {
     }
 
@@ -61,6 +64,7 @@ final class TrainingProgram extends AggregateRoot
         array $objectives,
         DateTimeImmutable $recordedAt,
         ?string $planKey = null,
+        ?int $targetRaceEventMeters = null,
     ): self {
         if (trim($name) === '') {
             throw new InvalidProgram(ProgramErrorCode::NAME_REQUIRED, 'A program needs a name.');
@@ -69,6 +73,7 @@ final class TrainingProgram extends AggregateRoot
         $program = new self(
             $id, $tenant, $name, $goal, $targetRaceName, $targetRaceDate, $startDate, $endDate,
             $priority, ProgramStatus::PLANNED, $planKey, $objectives, [], version: 1,
+            targetRaceEventMeters: $targetRaceEventMeters !== null && $targetRaceEventMeters > 0 ? $targetRaceEventMeters : null,
         );
 
         $program->recordEvent(new ProgramCreated($id->value, $recordedAt, $tenant->value, $name));
@@ -98,6 +103,28 @@ final class TrainingProgram extends AggregateRoot
         );
         $this->version++;
         $this->recordEvent(new ActivityUnassignedFromProgram($this->id->value, $recordedAt, $this->tenant->value, $activityId));
+    }
+
+    /** Points the program at a race (and one of its events): the plan then prepares for that course. */
+    public function targetRace(string $raceName, string $raceDate, ?int $eventMeters, DateTimeImmutable $recordedAt): void
+    {
+        if (trim($raceName) === '' || DateTimeImmutable::createFromFormat('!Y-m-d', $raceDate) === false) {
+            throw new InvalidProgram(ProgramErrorCode::RACE_INVALID, 'A target race needs a name and a Y-m-d date.');
+        }
+        $eventMeters = $eventMeters !== null && $eventMeters > 0 ? $eventMeters : null;
+        if ($this->targetRaceName === trim($raceName) && $this->targetRaceDate === $raceDate && $this->targetRaceEventMeters === $eventMeters) {
+            return;
+        }
+
+        // A program that ended on its race day keeps doing so.
+        if ($this->endDate === null || ($this->targetRaceDate !== null && substr($this->endDate, 0, 10) === substr($this->targetRaceDate, 0, 10))) {
+            $this->endDate = $raceDate;
+        }
+        $this->targetRaceName = trim($raceName);
+        $this->targetRaceDate = $raceDate;
+        $this->targetRaceEventMeters = $eventMeters;
+        $this->version++;
+        $this->recordEvent(new ProgramRaceTargeted($this->id->value, $recordedAt, $this->tenant->value, $this->targetRaceName, $raceDate, $eventMeters));
     }
 
     public function complete(): void
@@ -153,6 +180,7 @@ final class TrainingProgram extends AggregateRoot
             'goal' => $this->goal,
             'target_race_name' => $this->targetRaceName,
             'target_race_date' => $this->targetRaceDate,
+            'target_race_event_meters' => $this->targetRaceEventMeters,
             'start_date' => $this->startDate,
             'end_date' => $this->endDate,
             'priority' => $this->priority->value,
@@ -182,6 +210,7 @@ final class TrainingProgram extends AggregateRoot
             array_map(static fn (array $row): Objective => Objective::fromSnapshot($row), $s['objectives']),
             $s['assigned_activity_ids'],
             $s['version'],
+            $s['target_race_event_meters'] ?? null,
         );
     }
 }

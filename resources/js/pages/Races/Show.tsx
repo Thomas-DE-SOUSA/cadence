@@ -125,6 +125,7 @@ export default function RaceShow({ race, today }: Props) {
                 goal: event ? `${race.name} — ${event.name}` : race.name,
                 target_race_name: race.name,
                 target_race_date: race.date,
+                target_race_event_meters: event?.distanceMeters ?? null,
                 start_date: startDate,
                 end_date: race.date,
                 priority,

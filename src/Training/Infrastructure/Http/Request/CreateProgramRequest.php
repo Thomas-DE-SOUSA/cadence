@@ -27,6 +27,7 @@ final class CreateProgramRequest extends FormRequest
             'goal' => ['nullable', 'string', 'max:500'],
             'target_race_name' => ['nullable', 'string', 'max:160'],
             'target_race_date' => ['nullable', 'date'],
+            'target_race_event_meters' => ['nullable', 'integer', 'min:1', 'max:1000000'],
             'start_date' => ['required', 'date'],
             'end_date' => ['nullable', 'date'],
             'priority' => ['required', Rule::enum(ProgramPriority::class)],
@@ -62,6 +63,7 @@ final class CreateProgramRequest extends FormRequest
                 targetCount: isset($o['target_count']) ? (int) $o['target_count'] : null,
             ), $objectives)),
             planKey: $this->nullableString('plan_key'),
+            targetRaceEventMeters: $this->filled('target_race_event_meters') ? $this->integer('target_race_event_meters') : null,
         );
     }
 

@@ -69,6 +69,7 @@ final readonly class CreateProgramUseCase
             $objectives,
             $this->clock->now(),
             $planKey,
+            $input->targetRaceEventMeters,
         );
 
         $events = $program->releaseEvents();

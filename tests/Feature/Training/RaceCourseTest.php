@@ -14,6 +14,7 @@ use Cadence\Training\Domain\ValueObject\PlannedSessionData;
 use Cadence\Training\Domain\ValueObject\PlannerContext;
 use Cadence\Training\Infrastructure\Persistence\Eloquent\TrainingProgramModel;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\Support\Fakes\FixedClock;
 
@@ -85,5 +86,57 @@ describe('Feature: Preparing for the course of the target race', function (): vo
 
         expect($this->planned->courseBrief)->toBe('');
         $this->get("/program/{$id}")->assertInertia(fn (Assert $p) => $p->where('course', null));
+    });
+});
+
+describe('Feature: Pointing an existing program at a catalogued race', function (): void {
+    beforeEach(function (): void {
+        $this->post('/program', ['name' => 'Prépa trail', 'goal' => 'Finir sans marcher', 'start_date' => '2027-01-04', 'priority' => 'A', 'objectives' => []])->assertRedirect();
+        $this->programId = (string) TrainingProgramModel::query()->value('id');
+    });
+
+    it('finds upcoming races by name or town, with their events', function (): void {
+        $this->getJson('/races/find?q=cretes')->assertOk()
+            ->assertJsonPath('races.0.name', 'Trail des Crêtes')
+            ->assertJsonPath('races.0.date', '2027-04-11')
+            ->assertJsonPath('races.0.events.1', ['name' => '25 km', 'distanceMeters' => 25000, 'elevationGainMeters' => 1100]);
+        $this->getJson('/races/find?q=muzillac trail')->assertJsonCount(1, 'races');
+        $this->getJson('/races/find?q=lorette')->assertJsonCount(0, 'races');
+        $this->getJson('/races/find?q=c')->assertJsonCount(0, 'races');
+    });
+
+    it('rattaches the race and its event: the plan then prepares that course', function (): void {
+        $this->get("/program/{$this->programId}")->assertInertia(fn (Assert $p) => $p->where('course', null));
+
+        $this->patch("/program/{$this->programId}/race", ['race_name' => 'Trail des Crêtes', 'race_date' => '2027-04-11', 'event_meters' => 12000])
+            ->assertRedirect()->assertSessionHas('status', 'Course rattachée au programme.');
+
+        $this->get("/program/{$this->programId}")->assertInertia(fn (Assert $p) => $p
+            ->where('course.eventName', '12 km')
+            ->where('course.terrain', 'ROLLING')
+            ->where('program.targetRaceName', 'Trail des Crêtes'));
+        expect(DB::table('outbox_events')->where('event_name', 'program.race-targeted')->count())->toBe(1);
+
+        // Changing the event later.
+        $this->patch("/program/{$this->programId}/race", ['race_name' => 'Trail des Crêtes', 'race_date' => '2027-04-11', 'event_meters' => 25000]);
+        $this->get("/program/{$this->programId}")->assertInertia(fn (Assert $p) => $p->where('course.eventName', '25 km'));
+    });
+
+    it('remembers the event chosen with "Mon objectif", whatever the goal says', function (): void {
+        $this->post('/program', [
+            'name' => 'Crêtes', 'goal' => 'Mon gros objectif', 'target_race_name' => 'Trail des Crêtes', 'target_race_date' => '2027-04-11',
+            'target_race_event_meters' => 12000, 'start_date' => '2027-01-04', 'priority' => 'A', 'objectives' => [],
+        ]);
+        $id = (string) TrainingProgramModel::query()->where('name', 'Crêtes')->value('id');
+
+        $this->get("/program/{$id}")->assertInertia(fn (Assert $p) => $p->where('course.eventName', '12 km'));
+    });
+
+    it('refuses a bad race and keeps programs to their owner', function (): void {
+        $this->patch("/program/{$this->programId}/race", ['race_name' => '', 'race_date' => '11/04/2027'])->assertSessionHasErrors(['race_name', 'race_date']);
+        $this->patch('/program/01a2b440-a0aa-7279-93eb-395fad63cbb2/race', ['race_name' => 'Trail des Crêtes', 'race_date' => '2027-04-11', 'event_meters' => 12000])->assertNotFound();
+
+        DB::table('training_programs')->where('id', $this->programId)->update(['tenant_id' => 'tenant-someone-else']);
+        $this->patch("/program/{$this->programId}/race", ['race_name' => 'Trail des Crêtes', 'race_date' => '2027-04-11', 'event_meters' => 12000])->assertNotFound();
     });
 });

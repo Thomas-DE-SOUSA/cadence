@@ -104,6 +104,7 @@ final class RaceCatalogServiceProvider extends ServiceProvider
         Route::middleware(['web', 'auth'])->prefix('races')->group(function (): void {
             Route::get('/', SearchRacesController::class)->name('races.index');
             Route::get('/places', SuggestPlacesController::class)->name('races.places');
+            Route::get('/find', \Cadence\RaceCatalog\Infrastructure\Http\Controller\FindRacesController::class)->name('races.find');
             Route::get('/sources', ShowSourcesController::class)->name('races.sources');
             Route::post('/sync', RequestSyncController::class)->name('races.sync');
             Route::post('/link/analyse', [AddRaceByLinkController::class, 'analyse'])->name('races.link.analyse');

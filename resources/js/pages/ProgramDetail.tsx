@@ -33,6 +33,7 @@ import { Modal } from '@/components/Modal';
 import { SessionDetail } from '@/features/coach/SessionDetail';
 import { CoachThread } from '@/features/coach/CoachThread';
 import { CourseReadingView, type CourseReading } from '@/features/training/CourseReadingView';
+import { RacePicker } from '@/features/training/RacePicker';
 import { useCountUp } from '@/lib/useCountUp';
 import { formatDate, formatDuration, formatKilometers, formatPace } from '@/features/activity/domain/format';
 
@@ -212,6 +213,7 @@ export default function ProgramDetail({ program, available, cycles, roadmap, can
     const [mobileTab, setMobileTab] = useState<'details' | 'coach'>('details');
     const [moveDate, setMoveDate] = useState('');
     const [section, setSection] = useState<'cycle' | 'objectifs' | 'profil'>('cycle');
+    const [racePicker, setRacePicker] = useState(false);
 
     useEffect(() => {
         if (openDay) {
@@ -360,9 +362,24 @@ export default function ProgramDetail({ program, available, cycles, roadmap, can
                 ))}
             </div>
 
+            <RacePicker programId={program.id} open={racePicker} onClose={() => setRacePicker(false)} />
             {section === 'profil' && (
                 <div className="animate-fade-up space-y-5">
-                    {course && <CourseReadingView course={course} />}
+                    {course ? (
+                        <CourseReadingView course={course} onChange={() => setRacePicker(true)} />
+                    ) : (
+                        <Section title="Le parcours" icon={Route}>
+                            <p className="text-sm text-neutral-600">
+                                Rattache ce programme à une course du catalogue : le plan préparera son terrain (D+, montées, descentes).
+                            </p>
+                            <button
+                                onClick={() => setRacePicker(true)}
+                                className="mt-3 cursor-pointer rounded-xl border border-neutral-200 px-4 py-2 text-sm font-semibold hover:border-brand-500/60"
+                            >
+                                Choisir la course
+                            </button>
+                        </Section>
+                    )}
                     {athlete && (
                         <Section title="Profil coureur (estimé)" icon={Gauge}>
                             <div className="flex items-end justify-between">
