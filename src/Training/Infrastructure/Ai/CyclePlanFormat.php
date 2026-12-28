@@ -170,6 +170,8 @@ final class CyclePlanFormat
 
         ## Règles (impératives)
         - EXACTEMENT une entrée par jour sur {$days} jours ; jour de repos = type REST avec `steps` vide.
+        - Si la course cible ({$c->targetRaceDate}) tombe dans le cycle : CE jour-là est la course (type RACE_PACE, titre « Course — {$c->targetRaceName} », sa distance, plan d'allure en steps), les 7 à 10 jours d'avant sont un affûtage (volume réduit, un rappel d'allure), et tout jour APRÈS la course est REST.
+        - La sortie longue la plus longue tombe 2 à 3 semaines avant la course et approche 70-80 % de sa distance ; la dernière, 6-8 jours avant, est déjà raccourcie.
         - Découpe chaque séance courue en `steps` : échauffement → corps (blocs répétés avec récup) → retour au calme. Un footing continu = 1 seul step. `repeat` pour les blocs (ex. 5×1000 m → repeat 5).
         - Allures : en ROUTE, `paceSecondsPerKm` = TOUJOURS une des allures perso ci-dessus (s/km, ex. 4:00/km = 240), jamais inventée. En TRAIL/ULTRA (voir Discipline), raisonne en DURÉE + D+ + effort : mets `paceSecondsPerKm` à null quand l'allure n'a pas de sens, et précise l'effort/le D+ dans `note`.
         - Respecte la Discipline & méthode ci-dessus (structure, leviers, terrain) — un ultra ne se planifie pas comme un 10 km.
