@@ -68,7 +68,7 @@ export function RacePlanScreen({
     };
 
     return (
-        <div ref={scroller} className="h-full overflow-y-auto bg-[#f4f6f4]">
+        <div ref={scroller} className="h-full overflow-y-auto bg-neutral-100 dark:bg-neutral-50">
             <div className={`mx-auto max-w-lg space-y-3 px-4 pt-3 ${ed.dirty ? 'pb-28' : 'pb-8'}`}>
                 <div className="flex items-center justify-between">
                     <button onClick={onBack} className="-ml-1 flex items-center gap-0.5 text-sm font-semibold text-neutral-500">
@@ -118,7 +118,7 @@ export function RacePlanScreen({
                 </section>
 
                 <div ref={tabBar} aria-hidden />
-                <div className="sticky top-0 z-10 -mx-4 bg-[#f4f6f4]/95 px-4 py-2 backdrop-blur">
+                <div className="sticky top-0 z-10 -mx-4 bg-neutral-100/95 px-4 dark:bg-neutral-50/95 py-2 backdrop-blur">
                     <div className="grid grid-cols-4 rounded-xl bg-neutral-200/70 p-1 text-[13px] font-semibold">
                         {TABS.map((t) => (
                             <button

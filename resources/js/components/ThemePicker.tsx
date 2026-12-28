@@ -7,7 +7,7 @@ function Preview({ variant }: { variant: 'light' | 'dark' | 'system' }) {
     if (variant === 'system') {
         return (
             <div className="relative h-16 overflow-hidden rounded-lg ring-1 ring-black/10">
-                <div className="absolute inset-0 bg-[#f4f6f4]" style={{ clipPath: 'polygon(0 0, 58% 0, 42% 100%, 0 100%)' }} />
+                <div className="absolute inset-0 bg-neutral-100" style={{ clipPath: 'polygon(0 0, 58% 0, 42% 100%, 0 100%)' }} />
                 <div className="absolute inset-0 bg-[#0e1014]" style={{ clipPath: 'polygon(58% 0, 100% 0, 100% 100%, 42% 100%)' }} />
                 <div className="relative flex h-full items-center justify-between px-3">
                     <span className="h-2.5 w-2.5 rounded-full bg-[#1c855a]" />
@@ -19,7 +19,7 @@ function Preview({ variant }: { variant: 'light' | 'dark' | 'system' }) {
     const dark = variant === 'dark';
     return (
         <div
-            className={`h-16 rounded-lg p-2 ring-1 ${dark ? 'bg-[#0e1014] ring-white/10' : 'bg-[#f4f6f4] ring-black/5'}`}
+            className={`h-16 rounded-lg p-2 ring-1 ${dark ? 'bg-[#0e1014] ring-white/10' : 'bg-neutral-100 ring-black/5'}`}
         >
             <div className="mb-1.5 flex items-center gap-1">
                 <span className={`h-2.5 w-2.5 rounded-sm ${dark ? 'bg-[#3ea073]' : 'bg-[#1c855a]'}`} />

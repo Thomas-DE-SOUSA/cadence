@@ -25,7 +25,7 @@ function Place({ where, children }: { where: string; children: ReactNode }) {
 /** The three ways into the plan, as they sit in their screens. */
 function Entries() {
     return (
-        <div className="h-full overflow-y-auto bg-[#f4f6f4]">
+        <div className="h-full overflow-y-auto bg-neutral-100">
             <div className="mx-auto max-w-lg space-y-6 px-4 py-4">
                 <Place where="Accueil · dès 8 semaines avant la course">
                     <RacePlanEntry plan={summary} variant="home" onOpen={() => undefined} />

@@ -23,7 +23,7 @@ type Mode = 'plan' | 'day' | 'review';
 export default function RacePlan({ programId, programName, plan }: Props) {
     if (!plan) {
         return (
-            <div className="flex h-full flex-col items-center justify-center gap-3 bg-[#f4f6f4] px-6 text-center">
+            <div className="flex h-full flex-col items-center justify-center gap-3 bg-neutral-100 px-6 dark:bg-neutral-50 text-center">
                 <Head title="Plan de course" />
                 <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-brand-50 text-brand-600">
                     <Flag size={22} />

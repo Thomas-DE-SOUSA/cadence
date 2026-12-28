@@ -18,7 +18,7 @@ export function RaceReviewScreen({ label, review, onBack }: { label: string; rev
     const line = (key: 'planned' | 'actual') => review.rows.map((r, i) => `${i ? 'L' : 'M'} ${x(i)} ${y(r[key])}`).join(' ');
 
     return (
-        <div className="h-full overflow-y-auto bg-[#f4f6f4]">
+        <div className="h-full overflow-y-auto bg-neutral-100 dark:bg-neutral-50">
             <div className="mx-auto max-w-lg space-y-3 px-4 pb-8 pt-3">
                 <button onClick={onBack} className="-ml-1 flex items-center gap-0.5 text-sm font-semibold text-neutral-500">
                     <ChevronLeft size={18} /> Programme
