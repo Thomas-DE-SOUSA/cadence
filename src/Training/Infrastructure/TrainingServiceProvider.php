@@ -8,7 +8,10 @@ use Cadence\Training\Domain\Port\ActivitySummaryProvider;
 use Cadence\Training\Domain\Port\CyclePlanner;
 use Cadence\Training\Domain\Port\CycleRepository;
 use Cadence\Training\Domain\Port\TrainingProgramRepository;
+use Cadence\Training\Infrastructure\Ai\AnthropicCyclePlanner;
+use Cadence\Training\Infrastructure\Ai\FallbackCyclePlanner;
 use Cadence\Training\Infrastructure\Ai\GeminiCyclePlanner;
+use Cadence\Shared\Infrastructure\Ai\AnthropicClient;
 use Cadence\Training\Infrastructure\Http\Controller\AssignActivityController;
 use Cadence\Training\Infrastructure\Http\Controller\AssignSessionActivityController;
 use Cadence\Training\Infrastructure\Http\Controller\RescheduleSessionController;
@@ -36,8 +39,16 @@ final class TrainingServiceProvider extends ServiceProvider
         $this->app->bind(ActivitySummaryProvider::class, EloquentActivitySummaryProvider::class);
         $this->app->bind(\Cadence\Training\Domain\Port\RaceCourseProvider::class, \Cadence\Training\Infrastructure\Provider\CatalogRaceCourseProvider::class);
         $this->app->bind(CycleRepository::class, EloquentCycleRepository::class);
-        $this->app->bind(CyclePlanner::class, static fn (): GeminiCyclePlanner => new GeminiCyclePlanner(
-            new GeminiClient((string) config('services.gemini.key', ''), (string) config('services.gemini.model')),
+        // Claude plans the cycles (up to 4 min, PHP's limit raised by the controllers); Gemini steps in when Claude cannot answer.
+        $this->app->bind(CyclePlanner::class, static fn (): FallbackCyclePlanner => new FallbackCyclePlanner(
+            new AnthropicCyclePlanner(new AnthropicClient(
+                (string) config('services.anthropic.key', ''),
+                (string) config('services.anthropic.planner_model', 'claude-sonnet-5-5'),
+                budgetSeconds: 240.0,
+                effort: 'medium',
+                fallback: true,
+            )),
+            new GeminiCyclePlanner(new GeminiClient((string) config('services.gemini.key', ''), (string) config('services.gemini.model'))),
         ));
     }
 

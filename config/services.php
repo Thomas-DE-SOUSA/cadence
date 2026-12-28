@@ -17,6 +17,8 @@ return [
     'anthropic' => [
         'key' => env('ANTHROPIC_API_KEY'),
         'model' => env('ANTHROPIC_MODEL', 'claude-haiku-4-5'),
+        // Plans training cycles (long, reasoned answers).
+        'planner_model' => env('ANTHROPIC_PLANNER_MODEL', 'claude-sonnet-5-5'),
     ],
 
     'gemini' => [

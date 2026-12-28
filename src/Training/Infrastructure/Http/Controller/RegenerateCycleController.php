@@ -31,6 +31,8 @@ final class RegenerateCycleController
 
     public function __invoke(RegenerateCycleRequest $request, string $id, string $cycleId): RedirectResponse
     {
+        set_time_limit(300); // the AI writes the whole cycle: up to a few minutes
+
         $tenant = $this->tenantContext->current();
         $state = AthleteBrief::build($tenant->value, $this->fitness->forTenant($tenant), $this->clock->now()->format('Y-m-d'));
 

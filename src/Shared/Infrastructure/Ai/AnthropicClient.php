@@ -21,9 +21,17 @@ final class AnthropicClient
 
     private const VERSION = '2023-06-01';
 
+    /**
+     * @param float                $budgetSeconds time for the whole call, retries included (keep it under PHP's time limit)
+     * @param string|null          $effort        output_config.effort (low … max), null for the model's default
+     * @param bool                 $fallback      on a safety decline, let the API re-run the request on its default fallback model
+     */
     public function __construct(
         private readonly string $apiKey,
         private readonly string $model = 'claude-haiku-4-5',
+        private readonly float $budgetSeconds = 26.0,
+        private readonly ?string $effort = null,
+        private readonly bool $fallback = false,
     ) {
     }
 
@@ -44,8 +52,14 @@ final class AnthropicClient
             'max_tokens' => $maxTokens,
             'system' => $system,
             'messages' => [['role' => 'user', 'content' => $user]],
-            'output_config' => ['format' => ['type' => 'json_schema', 'schema' => $schema]],
-        ]);
+            'output_config' => array_filter(['format' => ['type' => 'json_schema', 'schema' => $schema], 'effort' => $this->effort]),
+        ] + ($this->fallback ? ['fallbacks' => 'default'] : []));
+        if ($response->json('stop_reason') === 'refusal') {
+            throw new RuntimeException("Claude a refusé de répondre.");
+        }
+        if ($response->json('stop_reason') === 'max_tokens') {
+            throw new RuntimeException("La réponse de Claude a été coupée (trop longue).");
+        }
 
         $text = '';
         foreach ((array) $response->json('content') as $block) {
@@ -64,7 +78,7 @@ final class AnthropicClient
     {
         // Retry transient overload/rate-limit under one time budget kept below
         // PHP's execution limit, so a spike degrades to a clean error, not a 500.
-        $deadline = microtime(true) + 26.0;
+        $deadline = microtime(true) + $this->budgetSeconds;
         $delayMs = 500;
         $lastError = null;
 
@@ -73,14 +87,14 @@ final class AnthropicClient
             if ($remaining <= 1.0) {
                 break;
             }
-            $timeout = (int) max(3, min(15, (int) floor($remaining)));
+            $timeout = (int) max(3, min($this->budgetSeconds > 26.0 ? $this->budgetSeconds : 15, (int) floor($remaining)));
 
             try {
                 $response = Http::withHeaders([
                     'x-api-key' => $this->apiKey,
                     'anthropic-version' => self::VERSION,
                     'content-type' => 'application/json',
-                ])->timeout($timeout)->post(self::ENDPOINT, $body);
+                ] + ($this->fallback ? ['anthropic-beta' => 'server-side-fallback-2026-07-01'] : []))->timeout($timeout)->post(self::ENDPOINT, $body);
             } catch (Throwable $e) {
                 $lastError = new RuntimeException('Anthropic est indisponible : '.$e->getMessage(), 0, $e);
                 $response = null;
