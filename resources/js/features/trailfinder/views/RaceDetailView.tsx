@@ -37,6 +37,7 @@ export interface RaceDetailViewProps {
     onTarget?: () => void;
     /** The race is already my objective: open its training program (Programme tab). */
     onOpenProgram?: () => void;
+    onOpenRacePlan?: () => void;
     /** "Suivre": alerts when registration opens or closes, and three weeks before. Upcoming races only. */
     onToggleFollow?: () => void;
     onParticipate?: (editionId: string) => void;
@@ -159,6 +160,14 @@ export function RaceDetailView(p: RaceDetailViewProps) {
                                     className="flex h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-neutral-900 text-base font-bold text-white"
                                 >
                                     <CalendarRange size={18} /> Voir mon programme
+                                </button>
+                            )}
+                            {mainAction === 'program' && p.onOpenRacePlan && (
+                                <button
+                                    onClick={p.onOpenRacePlan}
+                                    className="flex h-12 flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl bg-brand-500 text-base font-bold text-white"
+                                >
+                                    <Flag size={18} /> Plan de course
                                 </button>
                             )}
                             {mainAction === 'target' && (

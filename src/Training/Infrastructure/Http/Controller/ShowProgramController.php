@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace Cadence\Training\Infrastructure\Http\Controller;
 
-use Cadence\Training\Domain\Service\RacePacing;
-
 use Cadence\Training\Domain\Port\RaceCourseProvider;
 use Cadence\Training\Domain\Service\CourseReading;
 use Cadence\Training\Domain\Service\WeeklyGainPlan;
@@ -24,6 +22,7 @@ use Cadence\Training\Domain\Port\CycleRepository;
 use Cadence\Training\Domain\Port\TrainingProgramRepository;
 use Cadence\Training\Domain\ValueObject\ProgramId;
 use Cadence\Training\Infrastructure\Read\ProgramView;
+use Cadence\Training\Infrastructure\Read\RacePlanReader;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -39,6 +38,7 @@ final class ShowProgramController
         private readonly RaceCourseProvider $courses,
         private readonly ProgramGainWeeks $gainWeeks,
         private readonly Clock $clock,
+        private readonly RacePlanReader $racePlans,
     ) {
     }
 
@@ -130,7 +130,7 @@ final class ShowProgramController
             'activeCycleId' => $latest !== null && ! $latest->isCompleted() ? $latest->id()->value : null,
             'athlete' => $this->athleteProfile($tenant, $program->objectives()),
             'course' => $this->course($id, $tenant),
-            'racePlan' => $this->racePlan($id, $tenant, $program->objectives()),
+            'racePlan' => $this->racePlans->summary($program, $tenant),
             'gainWeeks' => $this->gainWeeks->forProgram($id, $tenant),
             'currentWeek' => WeeklyGainPlan::monday($this->clock->now()->format('Y-m-d'))->format('Y-m-d'),
         ]);
@@ -177,37 +177,6 @@ final class ShowProgramController
             'longestRunMeters' => $fitness->longestRunMeters,
             'recentRunCount' => $fitness->recentRunCount,
             'target' => $target,
-        ];
-    }
-
-    /**
-     * The pacing plan of the race-time objective, km by km, on the course's profile when it is known.
-     *
-     * @param list<Objective> $objectives
-     *
-     * @return array{label: string, distanceMeters: int, targetSeconds: int, profiled: bool, kilometres: list<array<string, mixed>>}|null
-     */
-    private function racePlan(string $programId, TenantId $tenant, array $objectives): ?array
-    {
-        $goal = null;
-        foreach ($objectives as $objective) {
-            if ($objective->type === ObjectiveType::RACE_TIME && $objective->targetDistanceMeters !== null && $objective->targetSeconds !== null) {
-                $goal = $objective;
-                break;
-            }
-        }
-        if ($goal === null || $goal->targetDistanceMeters === null || $goal->targetSeconds === null) {
-            return null;
-        }
-        $course = $this->courses->forProgram($programId, $tenant);
-        $profiled = $course !== null && $course->profile !== [] && abs($course->distanceMeters - $goal->targetDistanceMeters) <= $goal->targetDistanceMeters * 0.1;
-
-        return [
-            'label' => $goal->label,
-            'distanceMeters' => $goal->targetDistanceMeters,
-            'targetSeconds' => $goal->targetSeconds,
-            'profiled' => $profiled,
-            'kilometres' => RacePacing::plan($goal->targetDistanceMeters, $goal->targetSeconds, $profiled ? $course->profile : []),
         ];
     }
 

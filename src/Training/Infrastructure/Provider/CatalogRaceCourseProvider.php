@@ -50,6 +50,8 @@ final class CatalogRaceCourseProvider implements RaceCourseProvider
                     $track['gain'] ?? $event['elevation_gain_meters'],
                     $event['kind'] !== 'ROAD',
                     $track['profile'] ?? [],
+                    (string) $race->id,
+                    $date,
                 );
             }
         }
@@ -92,18 +94,20 @@ final class CatalogRaceCourseProvider implements RaceCourseProvider
         return null;
     }
 
-    /** @return array{distance: int, gain: ?int, profile: list<array{d: int, e: int}>}|null */
+    /** @return array{distance: int, gain: ?int, profile: list<array{d: int, e: int, lat?: float, lon?: float}>}|null */
     private function trackOf(string $raceId, string $date, int $distance): ?array
     {
         foreach (DB::table('race_tracks')->where('race_id', $raceId)->where('edition_date', $date)->get(['event_distance_meters', 'distance_meters', 'elevation_gain_meters', 'points']) as $t) {
             if (abs((int) $t->event_distance_meters - $distance) <= $distance * self::SAME_EVENT) {
-                /** @var list<array{d: int, e: int}> $points */
+                /** @var list<array{d: int, e: int, lat?: float, lon?: float}> $points */
                 $points = json_decode((string) $t->points, true) ?: [];
 
                 return [
                     'distance' => (int) $t->distance_meters,
                     'gain' => $t->elevation_gain_meters !== null ? (int) $t->elevation_gain_meters : null,
-                    'profile' => array_map(static fn (array $p): array => ['d' => (int) $p['d'], 'e' => (int) $p['e']], $points),
+                    'profile' => array_map(static fn (array $p): array => isset($p['lat'], $p['lon'])
+                        ? ['d' => (int) $p['d'], 'e' => (int) $p['e'], 'lat' => (float) $p['lat'], 'lon' => (float) $p['lon']]
+                        : ['d' => (int) $p['d'], 'e' => (int) $p['e']], $points),
                 ];
             }
         }

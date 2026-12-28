@@ -37,7 +37,7 @@ import { RacePicker } from '@/features/training/RacePicker';
 import { PrepRaces } from '@/features/training/PrepRaces';
 import { type GainWeek, WeeklyGainView } from '@/features/training/WeeklyGainView';
 import { ObjectivesEditor } from '@/features/training/ObjectivesEditor';
-import { type RacePlan, RacePlanView } from '@/features/training/RacePlanView';
+import { RacePlanEntry, type RacePlanSummary } from '@/features/training/racePlan/RacePlanEntry';
 import { type ObjectiveRow, type ObjectiveTarget, emptyRow, targetLine, toPayload, toRow } from '@/features/training/objectives';
 import { useCountUp } from '@/lib/useCountUp';
 import { formatDate, formatDuration, formatKilometers, formatPace } from '@/features/activity/domain/format';
@@ -155,7 +155,7 @@ interface Props {
     course: CourseReading | null;
     gainWeeks: GainWeek[];
     currentWeek: string;
-    racePlan: RacePlan | null;
+    racePlan: RacePlanSummary | null;
 }
 
 interface SessionStyle {
@@ -575,7 +575,11 @@ export default function ProgramDetail({
                             </button>
                         </Section>
                     )}
-                    {racePlan && editing === null && <RacePlanView plan={racePlan} />}
+                    {racePlan && editing === null && (
+                        <div className="mt-4">
+                            <RacePlanEntry plan={racePlan} variant="program" onOpen={() => router.visit(`/program/${program.id}/race-plan`)} />
+                        </div>
+                    )}
                 </div>
             )}
 

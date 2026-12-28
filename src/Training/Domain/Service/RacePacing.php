@@ -86,6 +86,30 @@ final class RacePacing
     }
 
     /**
+     * How much the course's climbs and descents slow an even effort, against the
+     * same distance on the flat (1.0 without a profile).
+     *
+     * @param list<ProfilePoint> $profile
+     */
+    public static function courseFactor(int $meters, array $profile): float
+    {
+        if ($meters <= 0 || $profile === []) {
+            return 1.0;
+        }
+        $profileLength = $profile[count($profile) - 1]['d'];
+        $scale = $profileLength > 0 ? $profileLength / $meters : 1.0;
+        $weighted = 0.0;
+        for ($from = 0; $from < $meters; $from += 1000) {
+            $to = min($meters, $from + 1000);
+            [$gain, $loss] = self::climb($profile, (int) round($from * $scale), (int) round($to * $scale));
+            $grade = ($gain - $loss) / ($to - $from) * 100;
+            $weighted += ($to - $from) / 1000 * ($grade >= 0 ? 1 + 0.035 * min($grade, 15) : 1 - 0.018 * min(-$grade, 8));
+        }
+
+        return $weighted / ($meters / 1000);
+    }
+
+    /**
      * Metres climbed and descended between two points of the profile.
      *
      * @param list<ProfilePoint> $profile

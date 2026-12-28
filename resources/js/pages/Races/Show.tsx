@@ -164,6 +164,7 @@ export default function RaceShow({ race, today }: Props) {
                 onSelectEvent={setEventId}
                 onTarget={() => setObjectiveOpen(true)}
                 onOpenProgram={() => race.programId && router.visit(`/program/${race.programId}`)}
+                onOpenRacePlan={race.programId ? () => router.visit(`/program/${race.programId}/race-plan`) : undefined}
                 onOpenEdition={(editionId) => router.visit(`/races/${editionId}`)}
                 onAddTrack={
                     race.canEdit

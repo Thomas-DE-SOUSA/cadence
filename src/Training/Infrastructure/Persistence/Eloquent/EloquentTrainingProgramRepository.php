@@ -43,6 +43,7 @@ final class EloquentTrainingProgramRepository implements TrainingProgramReposito
                     'objectives' => $snapshot['objectives'],
                     'assigned_activity_ids' => $snapshot['assigned_activity_ids'],
                     'version' => $snapshot['version'],
+                    'race_plan' => $snapshot['race_plan'] ?? null,
                 ];
 
                 if ($snapshot['version'] === 1) {
@@ -118,7 +119,7 @@ final class EloquentTrainingProgramRepository implements TrainingProgramReposito
     }
 
     /**
-     * @return array{id:string,tenant_id:string,name:string,goal:string,target_race_name:string,target_race_date:string|null,target_race_event_meters:int|null,start_date:string,end_date:string|null,priority:string,status:string,plan_key:string|null,objectives:list<array{id:string,type:string,label:string,target_distance_meters:int|null,target_seconds:int|null,target_pace_seconds_per_km:float|null,target_count:int|null}>,assigned_activity_ids:list<string>,version:int}
+     * @return array{id:string,tenant_id:string,name:string,goal:string,target_race_name:string,target_race_date:string|null,target_race_event_meters:int|null,start_date:string,end_date:string|null,priority:string,status:string,plan_key:string|null,objectives:list<array{id:string,type:string,label:string,target_distance_meters:int|null,target_seconds:int|null,target_pace_seconds_per_km:float|null,target_count:int|null}>,assigned_activity_ids:list<string>,version:int,race_plan:array{locks: array<int, int>, markers: list<array{id: string, at_meters: int, kind: string, label: string}>, start_time: string|null, mud: int, wind: int, gel_every_minutes: int}|null}
      */
     private function toSnapshot(TrainingProgramModel $model): array
     {
@@ -151,6 +152,36 @@ final class EloquentTrainingProgramRepository implements TrainingProgramReposito
             ], $objectiveRows),
             'assigned_activity_ids' => array_map(static fn (mixed $x): string => (string) $x, $assignedRows),
             'version' => (int) $model->version,
+            'race_plan' => self::racePlan($model->race_plan),
+        ];
+    }
+
+    /**
+     * @return array{locks: array<int, int>, markers: list<array{id: string, at_meters: int, kind: string, label: string}>, start_time: string|null, mud: int, wind: int, gel_every_minutes: int}|null
+     */
+    private static function racePlan(mixed $raw): ?array
+    {
+        if (! is_array($raw)) {
+            return null;
+        }
+        $locks = [];
+        foreach ((array) ($raw['locks'] ?? []) as $from => $pace) {
+            $locks[(int) $from] = (int) $pace;
+        }
+        $markers = [];
+        foreach ((array) ($raw['markers'] ?? []) as $m) {
+            if (is_array($m)) {
+                $markers[] = ['id' => (string) ($m['id'] ?? ''), 'at_meters' => (int) ($m['at_meters'] ?? 0), 'kind' => (string) ($m['kind'] ?? 'WATCH'), 'label' => (string) ($m['label'] ?? '')];
+            }
+        }
+
+        return [
+            'locks' => $locks,
+            'markers' => $markers,
+            'start_time' => isset($raw['start_time']) ? (string) $raw['start_time'] : null,
+            'mud' => (int) ($raw['mud'] ?? 0),
+            'wind' => (int) ($raw['wind'] ?? 0),
+            'gel_every_minutes' => (int) ($raw['gel_every_minutes'] ?? 40),
         ];
     }
 }

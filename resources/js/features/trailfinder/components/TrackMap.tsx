@@ -14,12 +14,35 @@ export interface TrackLine {
  * Street map with one or more tracks: the official race track (brand green) and,
  * once the athlete ran it, their own GPX on top (orange, dashed).
  */
-export function TrackMap({ lines, className = '', zoomControl = true }: { lines: TrackLine[]; className?: string; zoomControl?: boolean }) {
+export interface MapPin {
+    lat: number;
+    lon: number;
+    /** Short text in the pin ("5", "⚡"). */
+    text: string;
+    title: string;
+    tone: 'km' | 'marker';
+}
+
+export function TrackMap({
+    lines,
+    pins = [],
+    className = '',
+    zoomControl = true,
+}: {
+    lines: TrackLine[];
+    /** Small labelled pins along the track: kilometre posts, aid stations… */
+    pins?: MapPin[];
+    className?: string;
+    zoomControl?: boolean;
+}) {
     const ref = useRef<HTMLDivElement>(null);
     const linesRef = useRef(lines);
     linesRef.current = lines;
+    const pinsRef = useRef(pins);
+    pinsRef.current = pins;
     // Rebuild only when the drawn tracks really change, not on every parent render.
-    const signature = lines.map((l) => `${l.color}:${l.points.length}:${l.points[0]?.lat ?? ''}`).join('|');
+    const signature =
+        lines.map((l) => `${l.color}:${l.points.length}:${l.points[0]?.lat ?? ''}`).join('|') + pins.map((p) => `${p.text}@${p.lat.toFixed(5)}`).join(',');
 
     useEffect(() => {
         const lines = linesRef.current;
@@ -62,6 +85,21 @@ export function TrackMap({ lines, className = '', zoomControl = true }: { lines:
         })
             .bindTooltip('Arrivée')
             .addTo(map);
+        for (const p of pinsRef.current) {
+            const style =
+                p.tone === 'km'
+                    ? 'background:#fff;color:#156b48;border:1.5px solid #156b48;font-size:10px;'
+                    : 'background:#f59e0b;color:#fff;border:1.5px solid #fff;font-size:11px;';
+            // Elements, not HTML strings: pin titles can be typed by the user.
+            const badge = document.createElement('span');
+            badge.style.cssText = `${style}display:flex;width:22px;height:22px;align-items:center;justify-content:center;border-radius:9999px;font-weight:700;box-shadow:0 1px 3px rgba(0,0,0,.25)`;
+            badge.textContent = p.text;
+            const tip = document.createElement('span');
+            tip.textContent = p.title;
+            L.marker([p.lat, p.lon], { icon: L.divIcon({ className: '', iconSize: [22, 22], iconAnchor: [11, 11], html: badge }) })
+                .bindTooltip(tip)
+                .addTo(map);
+        }
         map.fitBounds(bounds, { padding: [24, 24] });
         if (zoomControl) L.control.zoom({ position: 'topright' }).addTo(map);
         setTimeout(() => map.invalidateSize(), 60);

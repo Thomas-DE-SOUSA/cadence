@@ -38,6 +38,7 @@ final class TrainingServiceProvider extends ServiceProvider
         $this->app->bind(TrainingProgramRepository::class, EloquentTrainingProgramRepository::class);
         $this->app->bind(ActivitySummaryProvider::class, EloquentActivitySummaryProvider::class);
         $this->app->bind(\Cadence\Training\Domain\Port\RaceCourseProvider::class, \Cadence\Training\Infrastructure\Provider\CatalogRaceCourseProvider::class);
+        $this->app->bind(\Cadence\Training\Domain\Port\RunHistoryProvider::class, \Cadence\Training\Infrastructure\Provider\EloquentRunHistoryProvider::class);
         $this->app->bind(CycleRepository::class, EloquentCycleRepository::class);
         // Claude plans the cycles (up to 4 min, PHP's limit raised by the controllers); Gemini steps in when Claude cannot answer.
         $this->app->bind(CyclePlanner::class, static fn (): FallbackCyclePlanner => new FallbackCyclePlanner(
@@ -61,6 +62,8 @@ final class TrainingServiceProvider extends ServiceProvider
             Route::get('/{id}', ShowProgramController::class)->name('programs.show');
             Route::patch('/{id}/race', \Cadence\Training\Infrastructure\Http\Controller\TargetRaceController::class)->name('programs.race');
             Route::put('/{id}/objectives', \Cadence\Training\Infrastructure\Http\Controller\ReviseObjectivesController::class)->name('programs.objectives');
+            Route::get('/{id}/race-plan', \Cadence\Training\Infrastructure\Http\Controller\ShowRacePlanController::class)->name('programs.race-plan');
+            Route::put('/{id}/race-plan', \Cadence\Training\Infrastructure\Http\Controller\ReviseRacePlanController::class)->name('programs.race-plan.save');
             Route::post('/{id}/assign', AssignActivityController::class)->name('programs.assign');
             Route::post('/{id}/remove', UnassignActivityController::class)->name('programs.unassign');
             Route::post('/{id}/generate-cycle', GenerateCycleController::class)->name('programs.generate-cycle');

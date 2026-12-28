@@ -11,7 +11,9 @@ use Cadence\Athlete\Domain\Port\AthleteRepository;
 use Cadence\Athlete\Infrastructure\Read\AthleteGoalView;
 use Cadence\Shared\Application\TenantContext;
 use Cadence\Shared\Clock\Clock;
+use Cadence\Training\Domain\Port\TrainingProgramRepository;
 use Cadence\Training\Infrastructure\Read\RaceGoalView;
+use Cadence\Training\Infrastructure\Read\RacePlanReader;
 use Cadence\Training\Infrastructure\Read\WeekPlanView;
 use DateTimeImmutable;
 use Inertia\Inertia;
@@ -23,6 +25,8 @@ final class ShowHistoryController
         private readonly TenantContext $tenantContext,
         private readonly Clock $clock,
         private readonly AthleteRepository $athletes,
+        private readonly TrainingProgramRepository $programs,
+        private readonly RacePlanReader $racePlans,
     ) {
     }
 
@@ -63,8 +67,31 @@ final class ShowHistoryController
 
         return Inertia::render(
             'History',
-            HistoryView::build($activities, $today, $plannedByDate, $athlete, $vdot, $goal),
+            [...HistoryView::build($activities, $today, $plannedByDate, $athlete, $vdot, $goal), 'nextRacePlan' => $this->nextRacePlan($tenant, $today)],
         );
+    }
+
+    /**
+     * The race plan of the next race with a target time, from eight weeks before it (Accueil's countdown card).
+     *
+     * @return array<string, mixed>|null
+     */
+    private function nextRacePlan(\Cadence\Shared\Domain\TenantId $tenant, DateTimeImmutable $today): ?array
+    {
+        $from = $today->format('Y-m-d');
+        $to = $today->modify('+56 days')->format('Y-m-d');
+        $next = null;
+        foreach ($this->programs->allForTenant($tenant) as $program) {
+            $date = $program->targetRaceDate() !== null ? substr($program->targetRaceDate(), 0, 10) : null;
+            if ($date === null || $date < $from || $date > $to || $program->raceTimeObjective() === null) {
+                continue;
+            }
+            if ($next === null || $date < substr((string) $next->targetRaceDate(), 0, 10)) {
+                $next = $program;
+            }
+        }
+
+        return $next === null ? null : $this->racePlans->summary($next, $tenant);
     }
 
     private static function age(?string $birthDate, DateTimeImmutable $today): ?int

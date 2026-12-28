@@ -31,8 +31,10 @@ describe('Feature: Revising a program\'s objectives', function (): void {
             ->has('program.objectives', 2)
             ->where('program.objectiveTargets.0.seconds', 8100)
             ->where('racePlan.targetSeconds', 8100)
-            ->has('racePlan.kilometres', 27)
-            ->where('racePlan.kilometres.26.elapsedSeconds', 8100));
+            ->where('racePlan.label', '26,5 km en 2h15'));
+        $this->get("/program/{$this->id}/race-plan")->assertInertia(fn (Assert $p) => $p
+            ->has('plan.kilometres', 27)
+            ->where('plan.kilometres.26.elapsedSeconds', 8100));
         expect(DB::table('outbox_events')->where('event_name', 'program.objectives-revised')->count())->toBe(1);
     });
 

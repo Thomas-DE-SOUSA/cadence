@@ -12,16 +12,20 @@ use Cadence\Training\Domain\Event\ActivityAssignedToProgram;
 use Cadence\Training\Domain\Event\ActivityUnassignedFromProgram;
 use Cadence\Training\Domain\Event\ProgramCreated;
 use Cadence\Training\Domain\Event\ProgramObjectivesRevised;
+use Cadence\Training\Domain\Event\ProgramRacePlanRevised;
 use Cadence\Training\Domain\Event\ProgramRaceTargeted;
 use Cadence\Training\Domain\Exception\InvalidProgram;
 use Cadence\Training\Domain\Exception\ProgramErrorCode;
+use Cadence\Training\Domain\Enum\ObjectiveType;
 use Cadence\Training\Domain\ValueObject\ProgramId;
+use Cadence\Training\Domain\ValueObject\RacePlanSettings;
 use DateTimeImmutable;
 
 /**
  * @phpstan-import-type ObjectiveSnapshot from Objective
+ * @phpstan-import-type RacePlanSnapshot from RacePlanSettings
  *
- * @phpstan-type ProgramSnapshot array{id:string,tenant_id:string,name:string,goal:string,target_race_name:string,target_race_date:string|null,target_race_event_meters?:int|null,start_date:string,end_date:string|null,priority:string,status:string,plan_key:string|null,objectives:list<ObjectiveSnapshot>,assigned_activity_ids:list<string>,version:int}
+ * @phpstan-type ProgramSnapshot array{id:string,tenant_id:string,name:string,goal:string,target_race_name:string,target_race_date:string|null,target_race_event_meters?:int|null,start_date:string,end_date:string|null,priority:string,status:string,plan_key:string|null,objectives:list<ObjectiveSnapshot>,assigned_activity_ids:list<string>,version:int,race_plan?:RacePlanSnapshot|null}
  */
 final class TrainingProgram extends AggregateRoot
 {
@@ -46,6 +50,7 @@ final class TrainingProgram extends AggregateRoot
         private int $version,
         /** The distance of the chosen event of the target race (catalogued races have several). */
         private ?int $targetRaceEventMeters = null,
+        private ?RacePlanSettings $racePlan = null,
     ) {
     }
 
@@ -145,6 +150,65 @@ final class TrainingProgram extends AggregateRoot
         $this->recordEvent(new ProgramObjectivesRevised($this->id->value, $recordedAt, $this->tenant->value, count($objectives)));
     }
 
+    /**
+     * "Plan de course" saved: how the race is to be run, and its target time —
+     * which is the race-time objective's, so the objective follows.
+     */
+    public function reviseRacePlan(RacePlanSettings $plan, int $targetSeconds, DateTimeImmutable $recordedAt): void
+    {
+        $index = $this->raceTimeObjectiveIndex();
+        if ($index === null) {
+            throw new InvalidProgram(ProgramErrorCode::RACE_PLAN_INVALID, 'A race plan needs a race-time objective with a distance and a time.');
+        }
+        if ($targetSeconds < 600 || $targetSeconds > 7 * 86400) {
+            throw new InvalidProgram(ProgramErrorCode::RACE_PLAN_INVALID, 'The target time is out of range.');
+        }
+        $this->objectives = array_map(
+            static fn (Objective $o, int $i): Objective => $i === $index
+                ? new Objective($o->id, $o->type, $o->label, $o->targetDistanceMeters, $targetSeconds, $o->targetPaceSecondsPerKm, $o->targetCount)
+                : $o,
+            $this->objectives,
+            array_keys($this->objectives),
+        );
+        $this->racePlan = $plan;
+        $this->version++;
+        $this->recordEvent(new ProgramRacePlanRevised($this->id->value, $recordedAt, $this->tenant->value, $targetSeconds));
+    }
+
+    /** The race-time objective the plan paces: the first with a distance and a time. */
+    public function raceTimeObjective(): ?Objective
+    {
+        $index = $this->raceTimeObjectiveIndex();
+
+        return $index === null ? null : $this->objectives[$index];
+    }
+
+    public function racePlan(): RacePlanSettings
+    {
+        return $this->racePlan ?? RacePlanSettings::default();
+    }
+
+    public function targetRaceDate(): ?string
+    {
+        return $this->targetRaceDate;
+    }
+
+    public function targetRaceName(): string
+    {
+        return $this->targetRaceName;
+    }
+
+    private function raceTimeObjectiveIndex(): ?int
+    {
+        foreach ($this->objectives as $i => $o) {
+            if ($o->type === ObjectiveType::RACE_TIME && $o->targetDistanceMeters !== null && $o->targetSeconds !== null) {
+                return $i;
+            }
+        }
+
+        return null;
+    }
+
     public function complete(): void
     {
         $this->status = ProgramStatus::COMPLETED;
@@ -207,6 +271,7 @@ final class TrainingProgram extends AggregateRoot
             'objectives' => array_map(static fn (Objective $o): array => $o->toSnapshot(), $this->objectives),
             'assigned_activity_ids' => $this->assignedActivityIds,
             'version' => $this->version,
+            'race_plan' => $this->racePlan?->toSnapshot(),
         ];
     }
 
@@ -229,6 +294,7 @@ final class TrainingProgram extends AggregateRoot
             $s['assigned_activity_ids'],
             $s['version'],
             $s['target_race_event_meters'] ?? null,
+            isset($s['race_plan']) ? RacePlanSettings::fromSnapshot($s['race_plan']) : null,
         );
     }
 }

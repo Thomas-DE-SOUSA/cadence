@@ -1,21 +1,7 @@
-import { Head, Link } from '@inertiajs/react';
+import { Head, Link, router } from '@inertiajs/react';
+import { RacePlanEntry, type RacePlanSummary } from '@/features/training/racePlan/RacePlanEntry';
 import type { ComponentType, ReactNode } from 'react';
-import {
-    CalendarCheck,
-    ChevronRight,
-    Flame,
-    Footprints,
-    Gauge,
-    Lock,
-    Medal,
-    Moon,
-    Mountain,
-    MoveUpRight,
-    Route,
-    Sparkles,
-    Target,
-    Trophy,
-} from 'lucide-react';
+import { CalendarCheck, ChevronRight, Flame, Footprints, Gauge, Lock, Medal, Moon, Mountain, MoveUpRight, Route, Sparkles, Target, Trophy } from 'lucide-react';
 import { AppLayout } from '@/layouts/AppLayout';
 import { HelpTip } from '@/components/HelpTip';
 import { Section } from '@/components/ui/Section';
@@ -78,6 +64,7 @@ interface Props {
     athlete: { name: string; initial: string; age: number | null } | null;
     vdot: number | null;
     goal: GoalWidget | null;
+    nextRacePlan: RacePlanSummary | null;
 }
 
 const ACHIEVEMENT_ICONS: Record<string, ComponentType<{ size?: number; className?: string }>> = {
@@ -112,7 +99,7 @@ function MiniStat({ icon: Icon, tint, value, label }: { icon: ComponentType<{ si
     );
 }
 
-export default function History({ stats, streak, records, achievements, activities, athlete, vdot, goal }: Props) {
+export default function History({ stats, streak, records, achievements, activities, athlete, vdot, goal, nextRacePlan }: Props) {
     const unlocked = achievements.filter((a) => a.unlocked).length;
     const todayRest = streak.days.some((d) => d.today && d.rest && !d.active);
     const name = athlete?.name ?? 'Athlète';
@@ -120,6 +107,12 @@ export default function History({ stats, streak, records, achievements, activiti
     return (
         <>
             <Head title="Tableau de bord" />
+
+            {nextRacePlan && (
+                <div className="mb-5 lg:max-w-md">
+                    <RacePlanEntry plan={nextRacePlan} variant="home" onOpen={() => router.visit(`/program/${nextRacePlan.programId}/race-plan`)} />
+                </div>
+            )}
 
             <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
                 {/* Left — athlete panel */}
@@ -138,8 +131,18 @@ export default function History({ stats, streak, records, achievements, activiti
                         </div>
                         <div className="mt-4 grid grid-cols-2 gap-2.5">
                             <MiniStat icon={Gauge} tint="bg-brand-100 text-brand-600" value={vdot !== null ? `${vdot}` : '—'} label="VDOT" />
-                            <MiniStat icon={MoveUpRight} tint="bg-emerald-100 text-emerald-600" value={`${formatKilometers(stats.thisWeekMeters)}`} label="Cette sem. (km)" />
-                            <MiniStat icon={Mountain} tint="bg-sky-100 text-sky-600" value={`${formatKilometers(stats.totalDistanceMeters)}`} label="Total (km)" />
+                            <MiniStat
+                                icon={MoveUpRight}
+                                tint="bg-emerald-100 text-emerald-600"
+                                value={`${formatKilometers(stats.thisWeekMeters)}`}
+                                label="Cette sem. (km)"
+                            />
+                            <MiniStat
+                                icon={Mountain}
+                                tint="bg-sky-100 text-sky-600"
+                                value={`${formatKilometers(stats.totalDistanceMeters)}`}
+                                label="Total (km)"
+                            />
                             <MiniStat icon={CalendarCheck} tint="bg-violet-100 text-violet-600" value={`${stats.totalActivities}`} label="Sorties" />
                         </div>
                         <Link
@@ -275,7 +278,9 @@ export default function History({ stats, streak, records, achievements, activiti
                                     <p className="truncate text-sm font-bold text-neutral-900">{goal.label}</p>
                                 </div>
                                 {goal.daysLeft !== null && goal.daysLeft >= 0 && (
-                                    <span className="shrink-0 rounded-full bg-neutral-100 px-2 py-0.5 text-xs font-bold tabular-nums text-neutral-600">J-{goal.daysLeft}</span>
+                                    <span className="shrink-0 rounded-full bg-neutral-100 px-2 py-0.5 text-xs font-bold tabular-nums text-neutral-600">
+                                        J-{goal.daysLeft}
+                                    </span>
                                 )}
                             </div>
                             <div className="mt-3">
@@ -358,10 +363,14 @@ export default function History({ stats, streak, records, achievements, activiti
                                             a.unlocked ? 'bg-brand-50' : 'bg-neutral-50 opacity-70'
                                         }`}
                                     >
-                                        <span className={`flex h-8 w-8 items-center justify-center rounded-lg ${a.unlocked ? 'bg-brand-500 text-white' : 'bg-neutral-200 text-neutral-400'}`}>
+                                        <span
+                                            className={`flex h-8 w-8 items-center justify-center rounded-lg ${a.unlocked ? 'bg-brand-500 text-white' : 'bg-neutral-200 text-neutral-400'}`}
+                                        >
                                             {a.unlocked ? <Icon size={16} /> : <Lock size={13} />}
                                         </span>
-                                        <p className={`text-[10px] font-bold leading-tight ${a.unlocked ? 'text-neutral-800' : 'text-neutral-400'}`}>{a.title}</p>
+                                        <p className={`text-[10px] font-bold leading-tight ${a.unlocked ? 'text-neutral-800' : 'text-neutral-400'}`}>
+                                            {a.title}
+                                        </p>
                                     </div>
                                 );
                             })}
