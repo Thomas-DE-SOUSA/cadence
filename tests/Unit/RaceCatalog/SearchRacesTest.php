@@ -117,7 +117,11 @@ describe('Feature: Searching races around a place', function (): void {
 
     it('matches a free-text query on the name, ignoring case and accents', function (): void {
         expect(array_column($this->search->execute(around(['query' => 'LANDES lanvaux'])), 'name'))->toBe(['Trail des Landes de Lanvaux'])
-            ->and($this->search->execute(around(['query' => 'foulees'])))->toBe([]);
+            ->and($this->search->execute(around(['query' => 'marathon'])))->toBe([]);
+    });
+
+    it('seeks a name everywhere, not only around the place, and reads "St" as "Saint"', function (): void {
+        expect(array_column($this->search->execute(around(['query' => 'foulees vincennes'])), 'name'))->toBe(['Foulées de Vincennes']);
     });
 
     it('rejects a radius outside 1–300 km', function (): void {

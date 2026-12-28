@@ -25,7 +25,7 @@ final class AddRaceByLinkController
 
     public const MESSAGES = [
         'RACE_CATALOG_LINK_INVALID' => 'Ce lien n\'est pas une adresse web.',
-        'RACE_CATALOG_PAGE_FORBIDDEN' => 'Ce site ne permet pas de lire ses pages automatiquement.',
+        'RACE_CATALOG_PAGE_FORBIDDEN' => 'Ce site ne permet pas de lire ses pages automatiquement. Colle plutôt le lien du site officiel de la course.',
         'RACE_CATALOG_PAGE_UNREADABLE' => 'La page ne répond pas.',
         'RACE_CATALOG_PAGE_EMPTY' => 'Cette page s\'affiche en JavaScript : rien à lire. Essaie la page d\'inscription de la course.',
         'RACE_CATALOG_NO_RACE_ON_PAGE' => 'Impossible de lire une course sur cette page.',

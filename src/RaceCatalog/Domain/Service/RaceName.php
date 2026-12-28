@@ -21,6 +21,7 @@ final class RaceName
         $s = (string) preg_replace('/\b(19|20)\d{2}\b/', ' ', $s);
         $s = (string) preg_replace('/\b\d+\s*(e|eme|ere|er)\s+edition\b/', ' ', $s);
         $s = (string) preg_replace('/[^a-z0-9 ]+/', ' ', $s);
+        $s = (string) preg_replace(['/\bst\b/', '/\bste\b/'], ['saint', 'sainte'], $s); // "St Valentin" = "Saint Valentin"
 
         return trim((string) preg_replace('/\s+/', ' ', $s));
     }

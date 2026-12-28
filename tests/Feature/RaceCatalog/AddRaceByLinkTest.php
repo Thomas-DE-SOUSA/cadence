@@ -53,8 +53,15 @@ describe('Feature: "Ajouter une course" by link', function (): void {
 
     it('never reads a page its robots.txt disallows', function (): void {
         $this->postJson('/races/link/analyse', ['url' => 'https://chaos.example/admin/race'])
-            ->assertStatus(422)->assertJsonPath('message', 'Ce site ne permet pas de lire ses pages automatiquement.');
+            ->assertStatus(422)->assertJsonPath('message', 'Ce site ne permet pas de lire ses pages automatiquement. Colle plutôt le lien du site officiel de la course.');
         Http::assertNotSent(fn (HttpRequest $r): bool => str_contains($r->url(), '/admin/'));
+    });
+
+    it('says when a site blocks robots, and points to the official site', function (): void {
+        Http::fake(['https://blocked.example/*' => fn (HttpRequest $r) => str_ends_with($r->url(), 'robots.txt') ? Http::response('', 404) : Http::response('Security Checkpoint', 429)]);
+
+        $this->postJson('/races/link/analyse', ['url' => 'https://blocked.example/event/1'])
+            ->assertStatus(422)->assertJsonPath('message', 'Ce site ne permet pas de lire ses pages automatiquement. Colle plutôt le lien du site officiel de la course.');
     });
 
     it('says when the page is drawn by JavaScript and has nothing to read', function (): void {

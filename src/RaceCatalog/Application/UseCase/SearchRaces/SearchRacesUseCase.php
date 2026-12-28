@@ -16,6 +16,8 @@ use Cadence\Shared\Clock\Clock;
 /** Races around a point (read only). Upcoming only, unless past editions are asked for. */
 final readonly class SearchRacesUseCase
 {
+    private const EVERYWHERE_METERS = 1_500_000;
+
     public const MAX_RADIUS_KM = 300;
 
     public function __construct(private RaceRepository $races, private Clock $clock)
@@ -35,7 +37,8 @@ final readonly class SearchRacesUseCase
         $today = $this->clock->now()->format('Y-m-d');
         $from = $in->includePast ? $in->from : max($in->from ?? $today, $today);
         $origin = GeoPoint::create($in->latitude, $in->longitude);
-        $radius = $in->radiusKm * 1000;
+        // A name sought is sought everywhere: the race may be far from the place chosen.
+        $radius = $in->query !== null && trim($in->query) !== '' ? self::EVERYWHERE_METERS : $in->radiusKm * 1000;
 
         $hits = RaceSearch::run(
             $this->races->within($origin->boxAround($radius), $from, $in->to),

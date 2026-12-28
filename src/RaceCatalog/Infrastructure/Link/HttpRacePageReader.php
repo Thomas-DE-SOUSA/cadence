@@ -52,6 +52,9 @@ final class HttpRacePageReader implements RacePageReader
         } catch (\Throwable $e) {
             throw LinkRejected::because(RaceCatalogErrorCode::PAGE_UNREADABLE, "{$url} cannot be read: {$e->getMessage()}");
         }
+        if (in_array($page->status(), [401, 403, 429], true)) {
+            throw LinkRejected::because(RaceCatalogErrorCode::PAGE_FORBIDDEN, "{$url} blocks automated reading (HTTP {$page->status()}).");
+        }
         if (! $page->successful()) {
             throw LinkRejected::because(RaceCatalogErrorCode::PAGE_UNREADABLE, "{$url} answered HTTP {$page->status()}.");
         }
