@@ -345,8 +345,11 @@ export default function ProgramDetail({
     return (
         <>
             <Head title={program.name} />
-            <Link href="/program" className="mb-4 inline-flex items-center gap-1 text-sm text-neutral-500 transition-colors hover:text-neutral-900">
-                <ArrowLeft size={16} /> Programmes
+            <Link
+                href="/program"
+                className="mb-4 flex w-fit cursor-pointer items-center gap-1.5 text-sm font-medium text-neutral-500 transition-colors hover:text-neutral-900"
+            >
+                <ArrowLeft size={16} /> Tous les programmes
             </Link>
 
             {/* Header */}
@@ -365,19 +368,29 @@ export default function ProgramDetail({
                             </p>
                         </div>
                     </div>
-                    {aiAction && (
-                        <button
-                            onClick={() => setAiOpen(true)}
-                            className={`inline-flex shrink-0 cursor-pointer items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold shadow-sm transition-all hover:-translate-y-0.5 active:translate-y-0 ${
-                                aiAction === 'generate'
-                                    ? 'bg-brand-500 text-white shadow-brand-500/30 hover:bg-brand-600 hover:shadow-brand-500/40'
-                                    : 'border border-brand-300 text-brand-600 hover:bg-brand-50'
-                            }`}
-                        >
-                            {aiAction === 'generate' ? <Sparkles size={16} /> : <RefreshCw size={15} />}
-                            {aiAction === 'generate' ? 'Générer le prochain cycle' : 'Refaire ce cycle'}
-                        </button>
-                    )}
+                    <div className="flex shrink-0 flex-wrap gap-2">
+                        {racePlan && (
+                            <Link
+                                href={`/program/${program.id}/race-plan`}
+                                className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-brand-300 px-4 py-2 text-sm font-semibold text-brand-600 shadow-sm transition-all hover:-translate-y-0.5 hover:bg-brand-50"
+                            >
+                                <Flag size={16} /> Plan de course
+                            </Link>
+                        )}
+                        {aiAction && (
+                            <button
+                                onClick={() => setAiOpen(true)}
+                                className={`inline-flex shrink-0 cursor-pointer items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold shadow-sm transition-all hover:-translate-y-0.5 active:translate-y-0 ${
+                                    aiAction === 'generate'
+                                        ? 'bg-brand-500 text-white shadow-brand-500/30 hover:bg-brand-600 hover:shadow-brand-500/40'
+                                        : 'border border-brand-300 text-brand-600 hover:bg-brand-50'
+                                }`}
+                            >
+                                {aiAction === 'generate' ? <Sparkles size={16} /> : <RefreshCw size={15} />}
+                                {aiAction === 'generate' ? 'Générer le prochain cycle' : 'Refaire ce cycle'}
+                            </button>
+                        )}
+                    </div>
                 </div>
                 <StatRow className={`mt-4 ${athlete ? 'grid-cols-5' : 'grid-cols-4'} divide-x divide-neutral-100`}>
                     <KitStat

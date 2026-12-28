@@ -257,7 +257,7 @@ export function AppLayout({ children, fullBleed = false }: { children: ReactNode
                 <main className="px-4 pb-24 pt-24 sm:px-6 md:px-8 md:pb-14 lg:px-10">
                     <div className="mx-auto max-w-7xl">
                         {sections.length > 1 && (
-                            <div className="mb-5 inline-flex rounded-full border border-neutral-200 bg-white p-1 text-sm font-semibold">
+                            <div className="mb-5 flex w-fit rounded-full border border-neutral-200 bg-white p-1 text-sm font-semibold">
                                 {sections.map((s) => (
                                     <Link
                                         key={s.href}
