@@ -69,6 +69,15 @@ final class ProgramView
                 'progress' => round($r->progress, 3),
                 'detail' => $r->detail,
             ], $results),
+            // As entered, to edit them.
+            'objectiveTargets' => array_map(static fn (array $o): array => [
+                'type' => $o['type'],
+                'label' => $o['label'],
+                'distanceMeters' => $o['target_distance_meters'],
+                'seconds' => $o['target_seconds'],
+                'paceSecondsPerKm' => $o['target_pace_seconds_per_km'],
+                'count' => $o['target_count'],
+            ], $s['objectives']),
             'activities' => array_map(static fn (ActivitySummary $a): array => [
                 'id' => $a->activityId,
                 'occurredAt' => $a->occurredAtIso,

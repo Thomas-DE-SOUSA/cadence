@@ -11,6 +11,7 @@ use Cadence\Training\Domain\Enum\ProgramStatus;
 use Cadence\Training\Domain\Event\ActivityAssignedToProgram;
 use Cadence\Training\Domain\Event\ActivityUnassignedFromProgram;
 use Cadence\Training\Domain\Event\ProgramCreated;
+use Cadence\Training\Domain\Event\ProgramObjectivesRevised;
 use Cadence\Training\Domain\Event\ProgramRaceTargeted;
 use Cadence\Training\Domain\Exception\InvalidProgram;
 use Cadence\Training\Domain\Exception\ProgramErrorCode;
@@ -40,7 +41,7 @@ final class TrainingProgram extends AggregateRoot
         private readonly ProgramPriority $priority,
         private ProgramStatus $status,
         private readonly ?string $planKey,
-        private readonly array $objectives,
+        private array $objectives,
         private array $assignedActivityIds,
         private int $version,
         /** The distance of the chosen event of the target race (catalogued races have several). */
@@ -125,6 +126,23 @@ final class TrainingProgram extends AggregateRoot
         $this->targetRaceEventMeters = $eventMeters;
         $this->version++;
         $this->recordEvent(new ProgramRaceTargeted($this->id->value, $recordedAt, $this->tenant->value, $this->targetRaceName, $raceDate, $eventMeters));
+    }
+
+    /**
+     * "Modifier les objectifs": replaces the program's measurable targets.
+     *
+     * @param list<Objective> $objectives
+     */
+    public function reviseObjectives(array $objectives, DateTimeImmutable $recordedAt): void
+    {
+        foreach ($objectives as $objective) {
+            if (trim($objective->label) === '') {
+                throw new InvalidProgram(ProgramErrorCode::OBJECTIVE_INVALID, 'Every objective needs a label.');
+            }
+        }
+        $this->objectives = $objectives;
+        $this->version++;
+        $this->recordEvent(new ProgramObjectivesRevised($this->id->value, $recordedAt, $this->tenant->value, count($objectives)));
     }
 
     public function complete(): void

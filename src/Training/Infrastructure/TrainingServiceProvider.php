@@ -60,6 +60,7 @@ final class TrainingServiceProvider extends ServiceProvider
             Route::post('/', CreateProgramController::class)->name('programs.store');
             Route::get('/{id}', ShowProgramController::class)->name('programs.show');
             Route::patch('/{id}/race', \Cadence\Training\Infrastructure\Http\Controller\TargetRaceController::class)->name('programs.race');
+            Route::put('/{id}/objectives', \Cadence\Training\Infrastructure\Http\Controller\ReviseObjectivesController::class)->name('programs.objectives');
             Route::post('/{id}/assign', AssignActivityController::class)->name('programs.assign');
             Route::post('/{id}/remove', UnassignActivityController::class)->name('programs.unassign');
             Route::post('/{id}/generate-cycle', GenerateCycleController::class)->name('programs.generate-cycle');

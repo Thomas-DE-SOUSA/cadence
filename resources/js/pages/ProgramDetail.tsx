@@ -36,6 +36,9 @@ import { CourseReadingView, type CourseReading } from '@/features/training/Cours
 import { RacePicker } from '@/features/training/RacePicker';
 import { PrepRaces } from '@/features/training/PrepRaces';
 import { type GainWeek, WeeklyGainView } from '@/features/training/WeeklyGainView';
+import { ObjectivesEditor } from '@/features/training/ObjectivesEditor';
+import { type RacePlan, RacePlanView } from '@/features/training/RacePlanView';
+import { type ObjectiveRow, type ObjectiveTarget, emptyRow, targetLine, toPayload, toRow } from '@/features/training/objectives';
 import { useCountUp } from '@/lib/useCountUp';
 import { formatDate, formatDuration, formatKilometers, formatPace } from '@/features/activity/domain/format';
 
@@ -137,6 +140,7 @@ interface Program {
     priority: string;
     status: string;
     objectives: ObjectiveResult[];
+    objectiveTargets: ObjectiveTarget[];
     activities: AssignedActivity[];
 }
 
@@ -151,6 +155,7 @@ interface Props {
     course: CourseReading | null;
     gainWeeks: GainWeek[];
     currentWeek: string;
+    racePlan: RacePlan | null;
 }
 
 interface SessionStyle {
@@ -205,7 +210,19 @@ const SECTION_TABS = [
     { key: 'profil' as const, label: 'Profil', icon: Gauge },
 ];
 
-export default function ProgramDetail({ program, available, cycles, roadmap, canGenerate, activeCycleId, athlete, course, gainWeeks, currentWeek }: Props) {
+export default function ProgramDetail({
+    program,
+    available,
+    cycles,
+    roadmap,
+    canGenerate,
+    activeCycleId,
+    athlete,
+    course,
+    gainWeeks,
+    currentWeek,
+    racePlan,
+}: Props) {
     // Tune-up races: the goal distance is the catalogued event's, else the race-time objective's.
     const prepMeters = course?.distanceMeters ?? athlete?.target?.distanceMeters ?? null;
     const ai = useForm({ start_date: '', weeks: 3, ressenti: '' });
@@ -213,6 +230,29 @@ export default function ProgramDetail({ program, available, cycles, roadmap, can
     const [selectedRun, setSelectedRun] = useState<string | null>(null);
     const [openDay, setOpenDay] = useState<{ cycleId: string; date: string } | null>(null);
     const [aiOpen, setAiOpen] = useState(false);
+    // "Modifier les objectifs": rows being edited, or null when not editing.
+    const [editing, setEditing] = useState<ObjectiveRow[] | null>(null);
+    const [objectivesError, setObjectivesError] = useState<string | null>(null);
+    const [savingObjectives, setSavingObjectives] = useState(false);
+
+    function editObjectives() {
+        setObjectivesError(null);
+        setEditing(program.objectiveTargets.length > 0 ? program.objectiveTargets.map(toRow) : [emptyRow()]);
+    }
+    function saveObjectives() {
+        if (editing === null) return;
+        setSavingObjectives(true);
+        router.put(
+            `/program/${program.id}/objectives`,
+            { objectives: toPayload(editing) },
+            {
+                preserveScroll: true,
+                onSuccess: () => setEditing(null),
+                onError: (errors) => setObjectivesError(Object.values(errors)[0] ?? 'Enregistrement impossible.'),
+                onFinish: () => setSavingObjectives(false),
+            },
+        );
+    }
     // On mobile the session detail and the coach share one panel via a toggle.
     const [mobileTab, setMobileTab] = useState<'details' | 'coach'>('details');
     const [moveDate, setMoveDate] = useState('');
@@ -469,36 +509,73 @@ export default function ProgramDetail({ program, available, cycles, roadmap, can
 
             {section === 'objectifs' && (
                 <div className="animate-fade-up space-y-5">
-                    <Section title={`Objectifs — ${achieved}/${program.objectives.length}`} icon={Target}>
-                        {program.objectives.length === 0 ? (
-                            <p className="text-sm text-neutral-400">Aucun objectif défini.</p>
-                        ) : (
-                            <ul className="space-y-3.5">
-                                {program.objectives.map((o) => (
-                                    <li key={o.id}>
-                                        <div className="mb-1 flex items-center justify-between">
-                                            <span className="flex items-center gap-2 text-sm text-neutral-800">
-                                                {o.achieved ? (
-                                                    <CheckCircle2 size={16} className="text-emerald-500" />
-                                                ) : (
-                                                    <Circle size={16} className="text-neutral-300" />
-                                                )}
-                                                {o.label}
-                                            </span>
-                                            <span className="text-xs tabular-nums text-neutral-400">{Math.round(o.progress * 100)}%</span>
-                                        </div>
-                                        <div className="h-2 overflow-hidden rounded-full bg-neutral-100">
-                                            <div
-                                                className={`animate-bar h-full rounded-full ${o.achieved ? 'bg-gradient-to-r from-emerald-400 to-emerald-500' : 'bg-gradient-to-r from-brand-400 to-brand-500'}`}
-                                                style={{ width: `${Math.round(o.progress * 100)}%` }}
-                                            />
-                                        </div>
-                                        <p className="mt-1 text-xs text-neutral-400">{o.detail}</p>
-                                    </li>
-                                ))}
-                            </ul>
-                        )}
-                    </Section>
+                    {editing !== null ? (
+                        <Section title="Modifier les objectifs" icon={Target}>
+                            <ObjectivesEditor rows={editing} onChange={setEditing} />
+                            {objectivesError && <p className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">{objectivesError}</p>}
+                            <div className="mt-4 flex gap-2">
+                                <button
+                                    onClick={() => setEditing(null)}
+                                    className="flex-1 cursor-pointer rounded-xl border border-neutral-200 px-4 py-2.5 text-sm font-semibold text-neutral-600 hover:bg-neutral-50"
+                                >
+                                    Annuler
+                                </button>
+                                <button
+                                    onClick={saveObjectives}
+                                    disabled={savingObjectives}
+                                    className="flex-1 cursor-pointer rounded-xl bg-brand-500 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-brand-600 disabled:opacity-60"
+                                >
+                                    {savingObjectives ? 'Enregistrement…' : 'Enregistrer'}
+                                </button>
+                            </div>
+                        </Section>
+                    ) : (
+                        <Section title={`Objectifs — ${achieved}/${program.objectives.length}`} icon={Target}>
+                            {program.objectives.length === 0 ? (
+                                <p className="text-sm text-neutral-500">Aucun objectif. Ajoute un chrono visé pour obtenir ton plan de course km par km.</p>
+                            ) : (
+                                <ul className="space-y-3">
+                                    {program.objectives.map((o, i) => {
+                                        const target = program.objectiveTargets[i];
+                                        return (
+                                            <li key={o.id} className="rounded-2xl border border-neutral-100 bg-neutral-50/60 p-3">
+                                                <div className="flex items-start justify-between gap-3">
+                                                    <div className="min-w-0">
+                                                        <p className="flex items-center gap-2 text-sm font-semibold text-neutral-900">
+                                                            {o.achieved ? (
+                                                                <CheckCircle2 size={16} className="shrink-0 text-emerald-500" />
+                                                            ) : (
+                                                                <Circle size={16} className="shrink-0 text-neutral-300" />
+                                                            )}
+                                                            <span className="truncate">{o.label}</span>
+                                                        </p>
+                                                        {target && (
+                                                            <p className="ml-6 mt-0.5 text-xs font-medium tabular-nums text-brand-600">{targetLine(target)}</p>
+                                                        )}
+                                                    </div>
+                                                    <span className="text-xs font-semibold tabular-nums text-neutral-400">{Math.round(o.progress * 100)}%</span>
+                                                </div>
+                                                <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-neutral-200/70">
+                                                    <div
+                                                        className={`animate-bar h-full rounded-full ${o.achieved ? 'bg-gradient-to-r from-emerald-400 to-emerald-500' : 'bg-gradient-to-r from-brand-400 to-brand-500'}`}
+                                                        style={{ width: `${Math.round(o.progress * 100)}%` }}
+                                                    />
+                                                </div>
+                                                <p className="mt-1.5 text-xs text-neutral-500">{o.detail}</p>
+                                            </li>
+                                        );
+                                    })}
+                                </ul>
+                            )}
+                            <button
+                                onClick={editObjectives}
+                                className="mt-4 w-full cursor-pointer rounded-xl border border-neutral-200 px-4 py-2.5 text-sm font-semibold text-neutral-700 hover:border-brand-500/60"
+                            >
+                                {program.objectives.length === 0 ? 'Ajouter un objectif' : 'Modifier les objectifs'}
+                            </button>
+                        </Section>
+                    )}
+                    {racePlan && editing === null && <RacePlanView plan={racePlan} />}
                 </div>
             )}
 
